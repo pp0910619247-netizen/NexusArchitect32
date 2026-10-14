@@ -4,6 +4,8 @@ import { SearchBox } from '@/components/search-box';
 import { dictionary, fill } from '@/i18n';
 import { findAnswerByCommitment } from '@/lib/chain-data';
 import { indexer } from '@/lib/explorer';
+import { labFlags } from '@/lib/lab';
+import { nlHref, parseNlQuery } from '@/lib/nl-search';
 import { formatCount, truncate } from '@/lib/format';
 import type { QuizExplorerBlock } from '@nexus/indexer';
 
@@ -38,8 +40,13 @@ export default async function Page({ params, searchParams }: { params: { lang: s
   // (the node keeps no hash index, so this scans the newest answers).
   const commitment = /^0x[0-9a-fA-F]{64}$/.test(query) ? await findAnswerByCommitment(query) : undefined;
   const direct = !commitment && query ? await explorer.search(query) : undefined;
+  // Innovation Lab: natural-language intents resolve to pages (flag-gated).
+  const snapshot = await explorer.snapshot();
+  const nlTarget = !commitment && !direct && query && labFlags().nlSearch ? parseNlQuery(query) : null;
+  const nlLink =
+    nlTarget === null ? null : nlHref(lang, nlTarget, snapshot.stats.latestBlockHeight);
   const hits =
-    !commitment && !direct && query ? textHits((await explorer.snapshot()).quizBlocks ?? [], query) : [];
+    !commitment && !direct && nlLink === null && query ? textHits(snapshot.quizBlocks ?? [], query) : [];
 
   return (
     <Shell lang={lang}>
@@ -72,6 +79,14 @@ export default async function Page({ params, searchParams }: { params: { lang: s
         <Card title={t.resultsTitle}>
           <Link className="text-stone-900 underline decoration-amber-400 underline-offset-2 hover:decoration-amber-700" href={`/${lang}/block/${direct.height}`}>
             {t.block} #{direct.height} →
+          </Link>
+        </Card>
+      ) : null}
+
+      {nlLink !== null ? (
+        <Card title={t.resultsTitle}>
+          <Link className="text-stone-900 underline decoration-amber-400 underline-offset-2 hover:decoration-amber-700" href={nlLink}>
+            {truncate(query, 80)} →
           </Link>
         </Card>
       ) : null}
@@ -117,7 +132,7 @@ export default async function Page({ params, searchParams }: { params: { lang: s
         </div>
       ) : null}
 
-      {query && !commitment && !direct && hits.length === 0 ? (
+      {query && !commitment && !direct && nlLink === null && hits.length === 0 ? (
         <Card>
           <p className="text-sm text-stone-600">{t.noResults}</p>
         </Card>

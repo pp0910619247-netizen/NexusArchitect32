@@ -1,10 +1,13 @@
 import Link from 'next/link';
 import { AddressCell, Badge, Card, HashValue, Shell, Table, langFrom } from '@/components/shell';
+import { DisciplineGraph } from '@/components/discipline-graph';
 import { RelativeTime } from '@/components/live';
 import { SearchBox } from '@/components/search-box';
 import { dictionary, fill, timeWords } from '@/i18n';
 import { chainStatus, recentAnswers } from '@/lib/chain-data';
+import { disciplineGraph } from '@/lib/discipline-graph';
 import { indexer } from '@/lib/explorer';
+import { labFlags } from '@/lib/lab';
 import { formatCount, formatNex, optionText, truncate } from '@/lib/format';
 import { GENESIS_FACTS, scheduledBlockReward } from '@/lib/reward';
 
@@ -33,6 +36,7 @@ export default async function Page({ params }: { params: { lang: string } }) {
   ]);
   const blocks = (snapshot.quizBlocks ?? []).slice(-LATEST).reverse();
   const questions = blocks.slice(0, LATEST_QUESTIONS);
+  const knowledgeMap = labFlags().disciplineGraph ? disciplineGraph(snapshot.quizBlocks ?? []) : null;
   // Option lists per height, so the answer feed can name the picked option.
   const optionsByHeight = new Map((snapshot.quizBlocks ?? []).map((block) => [block.height, block.options]));
   void status;
@@ -139,9 +143,16 @@ export default async function Page({ params }: { params: { lang: string } }) {
         </Card>
       </div>
 
+      {knowledgeMap !== null && knowledgeMap.nodes.length > 0 ? (
+        <div className="mt-4">
+          <Card title={t.disciplines}>
+            <DisciplineGraph nodes={knowledgeMap.nodes} edges={knowledgeMap.edges} label={t.disciplines} lang={lang} />
+          </Card>
+        </div>
+      ) : null}
+
       <div className="mt-4">
-        <Card title={t.recentProblems} bodyClassName="">
-          {questions.length === 0 ? (
+        <Card title={t.recentProblems} bodyClassName="">          {questions.length === 0 ? (
             <p className="p-4 text-sm text-stone-600">{t.noData}</p>
           ) : (
             <Table

@@ -72,4 +72,11 @@
 - `docs/ADR/0001-forge-location.md`: pipeline lives in `packages/backend/src/forge/` (AGENTS.md §3).
 - `packages/backend/src/forge/pipeline.ts`: item/stage/job types, `acceptanceGate` (all §5.4 checks), 9-stage order, resumable `nextJobState` + `shouldStop`; exported from barrel. `test/forgePipeline.test.ts` (8 tests).
 - `packages/backend/src/forge/prompts/item-writer.v1.md`: versioned author prompt (plaintext answers forbidden).
-- Content generation itself stays owner-gated (budget + experts + secrets). Gates: typecheck 7/7, lint clean. Next: PHASE 6 Innovation Lab.
+- Content generation itself stays owner-gated (budget + experts + secrets).
+
+## 2026-10-15 — PHASE 6 Innovation Lab Top-3 (done)
+- `docs/INNOVATION.md`: 12 ideas with RICE scores; 9 deferred with owner-gated reasons (budget/keys/experts/content); prototypes behind `lib/lab.ts` flags (`NEX_LAB_*`, dev-default ON).
+- #1 `GET /llms.txt` route: agent index (stats, 20 recent blocks, API, tokenomics facts; no answers/keys; 404 when off).
+- #2 NL read-only search (`lib/nl-search.ts` + 5 tests): allowlisted EN/TH intents wired into the search page result chain.
+- #3 Discipline co-occurrence map (`lib/discipline-graph.ts` + 3 tests, SVG component): node sizes from sealed blocks, edges only for genuine cross items; home-page section.
+- Gates: nex32scan typecheck clean, tests 59 pass, root lint clean. Next: full build verification.
