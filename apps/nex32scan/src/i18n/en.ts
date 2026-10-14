@@ -34,6 +34,8 @@ export const en = {
   rewardNote: 'Scheduled reward at the latest block',
 
   // --- tables -------------------------------------------------------------
+  copy: 'Copy',
+  copied: 'Copied',
   latestBlocks: 'Latest blocks',
   latestAnswers: 'Latest answers',
   quizChainBlocks: 'Knowledge chain — latest sealed blocks',

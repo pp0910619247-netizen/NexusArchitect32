@@ -19,4 +19,11 @@
 - Added `packages/shared/src/design/tokens.ts` (dark/light palettes, fonts, type/spacing/radius/elevation/motion, status tones, chart palette, vitals budgets) + `test/design.test.ts` (9 tests incl. WCAG AA contrast; caught light secondary 4.45 → fixed to `#6B6259`).
 - Wired web: `globals.css` `--nex-*` vars + `tailwind.config.ts` `nex.*` colors + `font-sans/mono`, `layout.tsx` loads IBM Plex Sans Thai + JetBrains Mono via `next/font`.
 - Wired mobile: `constants/theme.ts` re-exports `NexusThemes/NexusSpacing/NexusRadii` (existing `Colors` untouched).
-- Gates re-verified after each step; shared README documents tokens. Next: core components (HashChip, Command Palette, DataTable, StatCard, charts) per PHASE 2 list.
+- Gates re-verified after each step; shared README documents tokens.
+
+## 2026-10-15 — PHASE 2.2a HashChip + states (done)
+- `apps/nex32scan/src/components/hash-chip.tsx` (client): identicon + short hash + copy button (clipboard fallback, 1.5 s feedback, real `<button>` + labels).
+- `apps/nex32scan/src/lib/hash-ui.ts` + `hash-ui.test.ts` (4 tests: determinism, range, distinctness, stability).
+- `shell.tsx`: `EmptyState` + `ErrorState` (caller-translated props, `role="alert"`).
+- i18n `copy`/`copied` added en+th (parity test green). Wired into block page (block + parent hash).
+- Gates: nex32scan typecheck clean, tests 32 pass, root lint clean. Next: Command Palette (2.2b).

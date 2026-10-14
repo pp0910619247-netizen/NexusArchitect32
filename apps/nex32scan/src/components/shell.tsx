@@ -152,6 +152,27 @@ export function Nex({ value }: { value: bigint | string }) {
   return <span>{formatNex(wei)} NEX</span>;
 }
 
+/** Empty list state: message comes pre-translated from the caller. */
+export function EmptyState({ message }: { message: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+      <span aria-hidden className="text-2xl text-stone-300">○</span>
+      <p className="text-sm text-stone-600">{message}</p>
+    </div>
+  );
+}
+
+/** Failure state: title + hint come pre-translated from the caller. */
+export function ErrorState({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-4 py-10 text-center" role="alert">
+      <span aria-hidden className="text-2xl text-stone-300">△</span>
+      <p className="text-sm font-semibold text-stone-900">{title}</p>
+      {hint ? <p className="text-xs text-stone-600">{hint}</p> : null}
+    </div>
+  );
+}
+
 /**
  * Explorer chrome: header with search, the chain-wide stat bar, the testnet
  * notice, and the footer. Server component — the stat bar reads the same

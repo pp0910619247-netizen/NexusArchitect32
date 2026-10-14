@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AddressCell, Badge, Card, HashValue, Shell, ShortAddress, Table, Nex, langFrom } from '@/components/shell';
+import { HashChip } from '@/components/hash-chip';
 import { RelativeTime } from '@/components/live';
 import { dictionary, fill, timeWords } from '@/i18n';
 import { indexer } from '@/lib/explorer';
@@ -82,15 +83,20 @@ export default async function Page({ params }: { params: { lang: string; height:
                 <dt className="text-stone-600">{t.attempts}</dt>
                 <dd className="text-stone-800">{formatCount(block.attempts)}</dd>
                 <dt className="text-stone-600">{t.hash}</dt>
-                <dd className="break-all font-mono text-xs text-stone-700">{block.blockHash}</dd>
+                <dd>
+                  <HashChip value={block.blockHash} copyLabel={t.copy} copiedLabel={t.copied} />
+                </dd>
                 <dt className="text-stone-600">{t.parentHash}</dt>
-                <dd className="break-all font-mono text-xs">
+                <dd>
                   {height > 1 ? (
-                    <Link className="text-stone-900 underline decoration-amber-400 underline-offset-2 hover:decoration-amber-700" href={`/${lang}/block/${height - 1}`}>
-                      {block.parentHash}
-                    </Link>
+                    <HashChip
+                      value={block.parentHash}
+                      href={`/${lang}/block/${height - 1}`}
+                      copyLabel={t.copy}
+                      copiedLabel={t.copied}
+                    />
                   ) : (
-                    <span className="text-stone-700">{block.parentHash}</span>
+                    <HashChip value={block.parentHash} copyLabel={t.copy} copiedLabel={t.copied} />
                   )}
                 </dd>
               </dl>
