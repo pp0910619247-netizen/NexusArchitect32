@@ -27,6 +27,16 @@ export type {
 export { ProblemBank } from './problem-bank/ProblemBank.js';
 export type { ProblemBankOptions } from './problem-bank/ProblemBank.js';
 export { answerHashMatches, assertValidProblem, commitAnswer, toPublicProblem } from './problem-bank/commitment.js';
+export { acceptanceGate, nextJobState, shouldStop, STAGE_ORDER } from './forge/pipeline.js';
+export type {
+  ForgeFormat,
+  ForgeItem,
+  GateInput,
+  GateVerdict,
+  JobState,
+  RunLimits,
+  StageId,
+} from './forge/pipeline.js';
 export { TtlCache } from './problem-bank/cache.js';
 export type {
   ProblemInput,

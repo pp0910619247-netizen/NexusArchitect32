@@ -65,4 +65,11 @@
 ## 2026-10-15 — PHASE 4.1/4.2 Mobile tabs + real chat (done)
 - Registered orphan `project.tsx` as 6th tab (`project.sale` title, pie-chart icon).
 - Rewrote Chat tab onto `useAiChat` (real provider calls, Memory-ranked system prompt, honest unconfigured state, per-role bubbles, error line). Fixed refresh-loop hazard via stable `refreshChat` dep.
-- Gates: mobile typecheck clean, tests 148 pass, root lint clean. Next: PHASE 5 forge scaffolding (pipeline code, not content).
+- Gates: mobile typecheck clean, tests 148 pass, root lint clean.
+
+## 2026-10-15 — PHASE 5.1/5.3 Forge rules + pipeline skeleton (done)
+- `packages/shared/src/forge/config.ts` + `test/forge.test.ts` (7 tests): 12 disciplines (taxonomy + verification + expert flags), 5 tiers × 2,500 (2,000 public + 500 holdout), single:cross ramps, pass-rate caps, `mcqPassRateCap`, `validateForgeConfig`.
+- `docs/ADR/0001-forge-location.md`: pipeline lives in `packages/backend/src/forge/` (AGENTS.md §3).
+- `packages/backend/src/forge/pipeline.ts`: item/stage/job types, `acceptanceGate` (all §5.4 checks), 9-stage order, resumable `nextJobState` + `shouldStop`; exported from barrel. `test/forgePipeline.test.ts` (8 tests).
+- `packages/backend/src/forge/prompts/item-writer.v1.md`: versioned author prompt (plaintext answers forbidden).
+- Content generation itself stays owner-gated (budget + experts + secrets). Gates: typecheck 7/7, lint clean. Next: PHASE 6 Innovation Lab.

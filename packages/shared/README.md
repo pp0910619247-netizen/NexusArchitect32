@@ -13,6 +13,7 @@ Shared building blocks for the Nexus Architect workspace: tokenomics constants (
 | `src/types/` | `Block`, `Problem`, `Answer`, `MemoryRecord`, `UserProfile`, `ImpactProposal` |
 | `src/i18n/` | `en.ts` / `th.ts` (identical key structure) + type-safe `t(key, lang)` |
 | `src/design/tokens.ts` | Nex32 Future UI tokens: dark/light palettes, fonts, type scale, spacing, radii, elevation, motion, status tones, chart palette, web-vitals budgets |
+| `src/forge/config.ts` | Knowledge Forge rules: 12 disciplines, 5 tiers × 2,500 items, format quotas, integrity thresholds, `mcqPassRateCap`, `validateForgeConfig` |
 
 ## Usage
 
