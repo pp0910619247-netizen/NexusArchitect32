@@ -9,6 +9,7 @@ import { GENESIS_FACTS, scheduledBlockReward } from '@/lib/reward';
 import { AutoRefresh, RelativeTime } from './live';
 import { LanguageSwitcher } from './language-switcher';
 import { SearchBox } from './search-box';
+import { CommandPalette } from './command-palette';
 
 /**
  * The explorer's look is a warm, easy-on-the-eyes cream: an off-white page
@@ -221,6 +222,18 @@ export async function Shell({ lang, children }: { lang: Lang; children: ReactNod
           </nav>
           <div className="ml-auto flex min-w-[15rem] flex-1 items-center gap-2">
             <SearchBox placeholder={t.searchPlaceholder} lang={lang} />
+            <CommandPalette
+              lang={lang}
+              triggerLabel={t.search}
+              placeholder={t.searchHint}
+              emptyLabel={t.noData}
+              quickLinks={[
+                { label: t.home, href: `/${lang}` },
+                { label: t.blocksPage, href: `/${lang}/blocks` },
+                { label: t.tokenomics, href: `/${lang}/token` },
+                { label: t.impact, href: `/${lang}/impact` },
+              ]}
+            />
             <LanguageSwitcher lang={lang} label={t.languageSwitch} current={lang === 'en' ? t.en : t.th} />
           </div>
         </div>

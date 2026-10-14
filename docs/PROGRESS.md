@@ -26,4 +26,10 @@
 - `apps/nex32scan/src/lib/hash-ui.ts` + `hash-ui.test.ts` (4 tests: determinism, range, distinctness, stability).
 - `shell.tsx`: `EmptyState` + `ErrorState` (caller-translated props, `role="alert"`).
 - i18n `copy`/`copied` added en+th (parity test green). Wired into block page (block + parent hash).
-- Gates: nex32scan typecheck clean, tests 32 pass, root lint clean. Next: Command Palette (2.2b).
+- Gates: nex32scan typecheck clean, tests 32 pass, root lint clean.
+
+## 2026-10-15 — PHASE 2.2b Command Palette (done)
+- `apps/nex32scan/src/components/command-palette.tsx` (client): Ctrl/⌘+K toggle, Esc close, 250 ms debounced `/api/search`, ArrowUp/Down + Enter, dialog/combobox/listbox/option aria, quick links when empty. Zero new i18n keys (reuses `search`, `searchHint`, `noData`, nav labels).
+- `apps/nex32scan/src/lib/palette.ts` + `palette.test.ts` (4 tests: block/address/tx mapping, miss + malformed → null).
+- Mounted in `Shell` header beside `SearchBox`.
+- Gates: nex32scan typecheck clean, tests 36 pass, root lint clean. Next: DataTable + charts (2.2c).
