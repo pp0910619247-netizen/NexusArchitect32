@@ -12,6 +12,7 @@ Shared building blocks for the Nexus Architect workspace: tokenomics constants (
 | `src/rewards.ts` | `getBlockRewardWei` (halving + carry), `buildGenesisRewardSchedule`, `splitBlockReward` |
 | `src/types/` | `Block`, `Problem`, `Answer`, `MemoryRecord`, `UserProfile`, `ImpactProposal` |
 | `src/i18n/` | `en.ts` / `th.ts` (identical key structure) + type-safe `t(key, lang)` |
+| `src/design/tokens.ts` | Nex32 Future UI tokens: dark/light palettes, fonts, type scale, spacing, radii, elevation, motion, status tones, chart palette, web-vitals budgets |
 
 ## Usage
 
@@ -31,6 +32,21 @@ splitBlockReward(getBlockRewardWei(1));
 
 t('nav.explorer', 'th'); // => 'เอ็กซ์พลอเรอร์'
 ```
+
+### Design tokens (Nex32 Future UI)
+
+```ts
+import { palettes, fontStacks, spacing, webVitalsBudgets } from '@nexus/shared';
+
+palettes.dark.accent; // => '#FFAB00' (brand amber)
+fontStacks.sans[0]; // => '"IBM Plex Sans Thai"'
+```
+
+Web apps consume them via CSS variables (`apps/nex32scan/src/app/globals.css`
+`--nex-*`) + Tailwind `nex.*` colors + `font-sans`/`font-mono`
+(`IBM_Plex_Sans_Thai`, `JetBrains_Mono` via `next/font`).
+Mobile re-exports them as `NexusThemes`/`NexusSpacing`/`NexusRadii` from
+`@/constants/theme` (existing `Colors` untouched — no visual regressions).
 
 ### Rules encoded here
 

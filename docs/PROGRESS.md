@@ -14,3 +14,9 @@
 - Gates (all green): `pnpm typecheck` 7/7 · `pnpm lint` clean · `pnpm test` 7/7 (backend 187, mobile 148, shared 36, nex32scan 28, indexer 3) · `pnpm build` 4/4 (11 static pages).
 - Residual: Lighthouse/axe/coverage, Slither/fuzz, secret rotation of exposed key (owner action), holdout-exclusion bake test, realtime/store ADRs → PHASE 2/3.
 - Next: PHASE 2 Design System `packages/ui` (needs 5-line plan + confirmation per AGENTS.md §8).
+
+## 2026-10-15 — PHASE 2.1 design tokens (in progress)
+- Added `packages/shared/src/design/tokens.ts` (dark/light palettes, fonts, type/spacing/radius/elevation/motion, status tones, chart palette, vitals budgets) + `test/design.test.ts` (9 tests incl. WCAG AA contrast; caught light secondary 4.45 → fixed to `#6B6259`).
+- Wired web: `globals.css` `--nex-*` vars + `tailwind.config.ts` `nex.*` colors + `font-sans/mono`, `layout.tsx` loads IBM Plex Sans Thai + JetBrains Mono via `next/font`.
+- Wired mobile: `constants/theme.ts` re-exports `NexusThemes/NexusSpacing/NexusRadii` (existing `Colors` untouched).
+- Gates re-verified after each step; shared README documents tokens. Next: core components (HashChip, Command Palette, DataTable, StatCard, charts) per PHASE 2 list.

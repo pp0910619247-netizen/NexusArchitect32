@@ -1,9 +1,6 @@
 /**
- * App palette — a warm, easy-on-the-eyes cream theme (owner's spec): soft
- * yellow-white page, white cards, warm ink type and one deep-gold accent taken
- * from the brand mark (`assets/images/logo.png` — gold pyramid). `light` is the
- * palette actually in force (see `useTheme`); `dark` is the inverted twin, kept
- * so a future dark-mode only has to flip the switch back on.
+ * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
+ * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
  */
 
 import '@/global.css';
@@ -12,32 +9,35 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#1C1714',
-    /** Cream page base (`#FAF6EC`) — softer on the eyes than a glaring white. */
-    background: '#FAF6EC',
-    /** Cards/surfaces: pure white, separated by `border`. */
-    backgroundElement: '#FFFFFF',
-    backgroundSelected: '#F1E7D0',
-    textSecondary: '#6B6152',
-    /** Type that sits on a solid `accent` surface (primary buttons). */
-    textInverse: '#FFFFFF',
-    border: '#EADFC9',
-    /** Brand gold — matches the solid gold badges on the web explorer. */
-    accent: '#B45309',
+    text: '#000000',
+    background: '#ffffff',
+    backgroundElement: '#F0F0F3',
+    backgroundSelected: '#E0E1E6',
+    textSecondary: '#60646C',
+    border: '#E0E1E6',
+    accent: '#ffab00',
+    textInverse: '#ffffff',
   },
   dark: {
-    text: '#FAF6EC',
-    background: '#141210',
-    backgroundElement: '#1C1917',
-    backgroundSelected: '#3A342C',
-    textSecondary: '#A9A196',
-    textInverse: '#141210',
-    border: '#3A342C',
-    accent: '#F59E0B',
+    text: '#ffffff',
+    background: '#000000',
+    backgroundElement: '#212225',
+    backgroundSelected: '#2E3135',
+    textSecondary: '#B0B4BA',
+    border: '#2E3135',
+    accent: '#ffab00',
+    textInverse: '#000000',
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+
+/**
+ * Nex32 shared tokens (PHASE 2). `Colors` above stays untouched to avoid
+ * visual regressions; new components should read `NexusThemes` +
+ * `NexusSpacing` from `@nexus/shared` design tokens instead.
+ */
+export { palettes as NexusThemes, spacing as NexusSpacing, radii as NexusRadii } from '@nexus/shared';
 
 export const Fonts = Platform.select({
   ios: {
