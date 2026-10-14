@@ -210,6 +210,9 @@ export async function Shell({ lang, children }: { lang: Lang; children: ReactNod
             <Link className="hover:text-stone-900" href={`/${lang}/blocks`}>
               {t.blocksPage}
             </Link>
+            <Link className="hover:text-stone-900" href={`/${lang}/leaderboard`}>
+              {t.leaderboard}
+            </Link>
             <Link className="hover:text-stone-900" href={`/${lang}/token`}>
               {t.tokenomics}
             </Link>

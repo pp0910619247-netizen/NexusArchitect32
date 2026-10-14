@@ -49,4 +49,10 @@
 ## 2026-10-15 — PHASE 3.3 Problem page (done)
 - `apps/nex32scan/src/app/[lang]/problem/[height]/page.tsx` (dynamic): statement EN/TH + options (reveal highlight), public metadata (discipline, difficulty bits, solve rate, miner, content hash), answer shown only after reveal + commitment seal; holdout never rendered (no holdout set published).
 - Block page Problem card links to the problem view. Zero new i18n keys.
-- Gates: nex32scan typecheck clean, root lint clean. Next: leaderboards (3.9).
+- Gates: nex32scan typecheck clean, root lint clean.
+
+## 2026-10-15 — PHASE 3.9 Leaderboards v1 (done)
+- `apps/nex32scan/src/lib/leaderboard.ts` + `leaderboard.test.ts` (4 tests): per-miner blocks/answers/correct/accuracy/wins; answers attributed ONLY from per-answer rows (block totals never credited to one address); top-3 per discipline.
+- `apps/nex32scan/src/app/[lang]/leaderboard/page.tsx` (dynamic): sortable DataTable board + per-discipline top-3 cards; NO human/AI/centaur splits (chain records no solver kind — inventing them would fake data).
+- Nav link + sitemap entry; i18n `leaderboard/rank/wins/accuracy` en+th.
+- Gates: nex32scan typecheck clean, tests 51 pass, root lint clean. Next: PWA + SEO pass (3.11–3.12).

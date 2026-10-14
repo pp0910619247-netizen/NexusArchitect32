@@ -4,7 +4,7 @@ import { indexer } from '@/lib/explorer';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://nex32scan.vercel.app';
 const MAX_BLOCK_ENTRIES = 100;
 const LOCALES = ['en', 'th'] as const;
-const STATIC_PATHS = ['', '/blocks', '/token', '/impact', '/search'] as const;
+const STATIC_PATHS = ['', '/blocks', '/leaderboard', '/token', '/impact', '/search'] as const;
 
 /** Built from the same snapshot the pages read, so it works on a static host. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
