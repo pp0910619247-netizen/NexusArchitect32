@@ -20,12 +20,12 @@ afterEach(async () => { await Promise.all(roots.splice(0).map((root) => rm(root,
 
 describe('answer commitment', () => {
   it('always equals sha256(answerPlain + salt)', async () => {
-    const { bank, input } = await fixture();
+    const { bank, input, root } = await fixture();
     const publicData = await bank.getPublic(7);
     const privateData = await bank.getPrivate(7);
     expect(publicData?.answerCommitHash).toBe(commitAnswer(input.answerPlain, input.salt));
     expect(privateData?.answerCommitHash).toBe(commitAnswer(input.answerPlain, input.salt));
-    expect(await readFile(path.join((await fixture()).root, 'problems/7.yaml'), 'utf8')).not.toContain('correct answer');
+    expect(await readFile(path.join(root, 'problems/7.yaml'), 'utf8')).not.toContain('correct answer');
   });
   it('keeps answerPlain and salt outside the public file', async () => {
     const { bank, root } = await fixture();

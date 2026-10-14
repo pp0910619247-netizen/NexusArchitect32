@@ -30,13 +30,9 @@ export interface QuizQuestionView {
   readonly options: readonly string[];
 }
 
-/**
- * Result of posting one answer (`POST /api/answer`).
- *
- * Success never carries correctness: while a block is open the node accepts
- * the answer but stays silent about whether it is right (no oracle to probe —
- * see `resolveFeedbackKey`). The sealed block publishes the result.
- */
+/** Result of posting one answer (`POST /api/answer`).
+ * Oracle-closed: the node records the answer but never grades it while the
+ * block is open — correctness is published with the sealed block. */
 export type AnswerOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly kind: 'rejected' | 'network' | 'error' };

@@ -4,9 +4,7 @@ import type { AnswerOutcome, ChainSummary, QuizChainDataSource, QuizQuestionView
  * HTTP bridge to the quiz-chain node (packages/backend `src/chain/server.ts`).
  *
  * All routes are read-only except `POST /api/answer`; no key or secret is
- * involved. The answer route is deliberately NOT an oracle: it records the
- * choice and says only "accepted", so a client cannot brute-force the four
- * options and learn the answer before the block seals. The base URL comes from `EXPO_PUBLIC_QUIZ_CHAIN_URL` (bundled
+ * involved. The base URL comes from `EXPO_PUBLIC_QUIZ_CHAIN_URL` (bundled
  * via .env — see .env.example) or can be injected directly (tests).
  */
 
@@ -45,6 +43,7 @@ interface CurrentQuestionResponse {
 
 interface AnswerResponse {
   readonly ok?: boolean;
+  readonly accepted?: boolean;
   readonly error?: string;
 }
 
@@ -132,9 +131,7 @@ export function createQuizChainClient(baseUrl: string): QuizChainDataSource {
         // non-JSON body — fall through to status-based classification
       }
       if (response.ok && body.ok === true) {
-        // Oracle-free by contract: the node accepts without grading, so any
-        // `correct` a (stale) server still sends is dropped on purpose — the
-        // app must never show right/wrong before the block seals.
+        // Oracle-closed: any ok response means recorded; grading comes at seal.
         return { ok: true };
       }
       // 4xx: the node rejected the answer (closed window, wrong height, …)

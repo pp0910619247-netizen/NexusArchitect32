@@ -6,3 +6,7 @@ packages:
 # esbuild (required by vitest/vite) needs its postinstall to provide its native binary.
 allowBuilds:
   esbuild: true
+  protobufjs: true
+  sharp: true
+  onnxruntime-web: true
+  onnxruntime-node: true

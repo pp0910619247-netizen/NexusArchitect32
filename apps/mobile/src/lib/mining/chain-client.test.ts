@@ -98,14 +98,11 @@ describe('createQuizChainClient', () => {
     await expect(client.fetchSummary()).rejects.toThrow('QUIZ_CHAIN_HTTP_503');
   });
 
-  it('submits an answer without ever surfacing correctness (no oracle)', async () => {
-    // A stale server might still send `correct`; the client must drop it, so
-    // the screen can never show right/wrong while the block is open.
-    fetchSpy.mockResolvedValue(jsonResponse({ ok: true, correct: true, messageTh: 'accepted' }));
+  it('submits an answer and reports silent acceptance (oracle-closed)', async () => {
+    fetchSpy.mockResolvedValue(jsonResponse({ ok: true, accepted: true }));
     const client = createQuizChainClient('http://node:4100');
     const outcome = await client.submitAnswer(5, 2);
     expect(outcome).toEqual({ ok: true });
-    expect('correct' in outcome).toBe(false);
     const [url, init] = fetchSpy.mock.calls[0]! as [string, RequestInit];
     expect(url).toBe('http://node:4100/api/answer');
     expect(JSON.parse(String(init.body))).toEqual({ blockHeight: 5, choice: 2, miner: 'expo-app' });

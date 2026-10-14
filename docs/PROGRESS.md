@@ -1,0 +1,16 @@
+# PROGRESS — NexusArchitect32
+
+## 2026-10-15 — PHASE 1 complete + P0 closed
+- Cycle: Plan → Implement → Test → Self-review → Commit (this file).
+- What: full repo audit (`docs/AUDIT_REPORT.md`) + closed all P0:
+  1. Removed real `PRIVATE_KEY` from `packages/contracts/.env.example` (restored HEAD template).
+  2. Restored root `.gitignore` to HEAD 73-line protections (private/questions/broadcast/.next/apk re-ignored; verified via `git check-ignore`).
+  3. Restored `apps/nex32scan` to HEAD (fixes ~100 typecheck errors from stripped `Card/Table`, i18n keys, explorer exports, `@nexus/shared` dep).
+  4. Restored `packages/indexer/src/types.ts` (`QuizExplorerAnswer`, `winnerMiner`, `answers`) and `packages/backend/src/chain/export-explorer.ts` (restores `summarizeChain`/`latestAnswers`).
+  5. Fixed oracle leak: `POST /api/answer` silent-accept + sealed-only counters (`quiz-chain.ts`), `winnerMiner` derivation (`server.ts`); mobile client updated to oracle-closed contract (`AnswerOutcome {ok:true}`, `lastAnswerCorrect=null`).
+  6. Fixed 12 lint errors (unused vars, type-only imports).
+  7. Fixed `problemBank.test.ts` double-fixture timeout (reuse `root`).
+  8. Removed root `@types/react-dom/react/node` dupes; `typeRoots` + isolated linker fix for Next build.
+- Gates (all green): `pnpm typecheck` 7/7 · `pnpm lint` clean · `pnpm test` 7/7 (backend 187, mobile 148, shared 36, nex32scan 28, indexer 3) · `pnpm build` 4/4 (11 static pages).
+- Residual: Lighthouse/axe/coverage, Slither/fuzz, secret rotation of exposed key (owner action), holdout-exclusion bake test, realtime/store ADRs → PHASE 2/3.
+- Next: PHASE 2 Design System `packages/ui` (needs 5-line plan + confirmation per AGENTS.md §8).

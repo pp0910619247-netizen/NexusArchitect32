@@ -14,6 +14,8 @@ export interface UseMiningResult {
   answerStatus: AnswerStatus;
   /** Why the last submission failed, or `null`. */
   answerError: AnswerErrorKind | null;
+  /** Correctness of the last accepted answer, or `null`. */
+  lastAnswerCorrect: boolean | null;
   /** Node reachable? `null` until the first poll resolves. */
   nodeReachable: boolean | null;
   summary: ChainSummary | null;
@@ -24,11 +26,7 @@ export interface UseMiningResult {
   stop(): void;
   /** Re-poll now (pull-to-refresh). */
   refresh(): void;
-  /**
-   * Submits the chosen option; returns `true` when the node accepted it.
-   * The node never reports right/wrong for an open block, so `true` means
-   * "recorded, result pending until the block seals".
-   */
+  /** Submits the chosen option; returns `true` when accepted by the node. */
   choose(choice: number): Promise<boolean>;
 }
 
@@ -44,6 +42,7 @@ export function useMining(dataSource: QuizChainDataSource | null): UseMiningResu
   const [sessionStatus, setSessionStatus] = useState<MiningSessionStatus>('idle');
   const [answerStatus, setAnswerStatus] = useState<AnswerStatus>('none');
   const [answerError, setAnswerError] = useState<AnswerErrorKind | null>(null);
+  const [lastAnswerCorrect, setLastAnswerCorrect] = useState<boolean | null>(null);
   const [nodeReachable, setNodeReachable] = useState<boolean | null>(null);
   const [summary, setSummary] = useState<ChainSummary | null>(null);
   const [question, setQuestion] = useState<QuizQuestionView | null>(null);
@@ -83,6 +82,7 @@ export function useMining(dataSource: QuizChainDataSource | null): UseMiningResu
       if (openHeight !== null && seenOpenHeightRef.current !== null && openHeight !== seenOpenHeightRef.current) {
         setAnswerStatus('none');
         setAnswerError(null);
+        setLastAnswerCorrect(null);
       }
       if (openHeight !== null) seenOpenHeightRef.current = openHeight;
     } catch {
@@ -134,9 +134,9 @@ export function useMining(dataSource: QuizChainDataSource | null): UseMiningResu
         const outcome = await source.submitAnswer(current.blockHeight, choice);
         if (!mountedRef.current) return false;
         if (outcome.ok) {
-          // Accepted, not graded: the node hides correctness until the block
-          // seals, so the UI can only show "pending" from here.
           setAnswerStatus('submitted');
+          // Oracle-closed: correctness unknown until the block seals.
+          setLastAnswerCorrect(null);
           return true;
         }
         setAnswerStatus('failed');
@@ -156,6 +156,7 @@ export function useMining(dataSource: QuizChainDataSource | null): UseMiningResu
     sessionStatus,
     answerStatus,
     answerError,
+    lastAnswerCorrect,
     nodeReachable,
     summary,
     question,

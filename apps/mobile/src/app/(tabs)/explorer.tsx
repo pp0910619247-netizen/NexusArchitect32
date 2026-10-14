@@ -1,0 +1,165 @@
+import { useRef, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { WebView } from 'react-native-webview';
+
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { useTranslation } from '@/providers/language-provider';
+
+const EXPLORER_URL = 'https://nex32scan.vercel.app';
+
+export default function ExplorerScreen() {
+  const { t, lang } = useTranslation();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const webViewRef = useRef<any>(null);
+  const [canGoBack, setCanGoBack] = useState(false);
+  const [canGoForward, setCanGoForward] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const explorerUrl = `${EXPLORER_URL}/${lang}`;
+
+  const onNavigationStateChange = (navState: { canGoBack: boolean; canGoForward: boolean }) => {
+    setCanGoBack(navState.canGoBack);
+    setCanGoForward(navState.canGoForward);
+  };
+
+  const onLoadStart = () => setLoading(true);
+  const onLoadEnd = () => setLoading(false);
+  const onLoadError = () => setLoading(false);
+
+  const goBack = () => {
+    if (webViewRef.current && canGoBack) {
+      webViewRef.current.goBack();
+    }
+  };
+
+  const goForward = () => {
+    if (webViewRef.current && canGoForward) {
+      webViewRef.current.goForward();
+    }
+  };
+
+  const reload = () => {
+    if (webViewRef.current) {
+      webViewRef.current.reload();
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.toolbar}>
+        <ThemedText type="smallBold" style={styles.title}>
+          {t('nav.explorer')}
+        </ThemedText>
+        <View style={styles.toolbarActions}>
+          <ThemedText
+            type="small"
+            themeColor="textSecondary"
+            style={styles.url}
+            numberOfLines={1}
+          >
+            {explorerUrl}
+          </ThemedText>
+          <View style={styles.buttonGroup}>
+            <ThemedText
+              type="small"
+              onPress={goBack}
+              disabled={!canGoBack}
+              style={[
+                styles.toolbarButton,
+                !canGoBack && styles.toolbarButtonDisabled,
+              ]}
+            >
+              {'←'}
+            </ThemedText>
+            <ThemedText
+              type="small"
+              onPress={goForward}
+              disabled={!canGoForward}
+              style={[
+                styles.toolbarButton,
+                !canGoForward && styles.toolbarButtonDisabled,
+              ]}
+            >
+              {'→'}
+            </ThemedText>
+            <ThemedText
+              type="small"
+              onPress={reload}
+              style={styles.toolbarButton}
+            >
+              {'↻'}
+            </ThemedText>
+          </View>
+        </View>
+      </View>
+      {loading && <View style={styles.loadingBar} />}
+      <View style={styles.webViewContainer}>
+        <WebView
+          ref={webViewRef}
+          source={{ uri: explorerUrl }}
+          style={styles.webView}
+          onNavigationStateChange={onNavigationStateChange}
+          onLoadStart={onLoadStart}
+          onLoadEnd={onLoadEnd}
+          onLoadError={onLoadError}
+          javaScriptEnabled={true}
+          domStorageEnabled={true}
+          mixedContentMode={Platform.OS === 'android' ? 'always' : 'never'}
+          scalesPageToFit={true}
+          allowsFullscreenVideo={true}
+          mediaPlaybackRequiresUserAction={false}
+        />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  toolbar: {
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.1)',
+  },
+  title: {
+    marginBottom: Spacing.one,
+  },
+  toolbarActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  url: {
+    flex: 1,
+    marginRight: Spacing.two,
+  },
+  buttonGroup: {
+    flexDirection: 'row',
+    gap: Spacing.one,
+  },
+  toolbarButton: {
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.half,
+    borderRadius: Spacing.one,
+    borderWidth: 1,
+    textAlign: 'center',
+    minWidth: 32,
+  },
+  toolbarButtonDisabled: {
+    opacity: 0.3,
+  },
+  loadingBar: {
+    height: 2,
+    backgroundColor: '#ffab00',
+  },
+  webViewContainer: {
+    flex: 1,
+  },
+  webView: {
+    flex: 1,
+  },
+});

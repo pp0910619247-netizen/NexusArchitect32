@@ -114,7 +114,7 @@ export class QuizChain {
     return this.#openHeight;
   }
 
-  /** All recorded answers across sealed blocks (the open block's answers join at seal). */
+  /** All recorded answers across sealed blocks. */
   get answers(): readonly ChainAnswer[] {
     return this.#answers;
   }
