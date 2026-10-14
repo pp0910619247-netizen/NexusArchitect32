@@ -36,6 +36,7 @@ export const th = {
   // --- tables -------------------------------------------------------------
   copy: 'คัดลอก',
   copied: 'คัดลอกแล้ว',
+  csvExport: 'ส่งออก CSV',
   latestBlocks: 'บล็อกล่าสุด',
   latestAnswers: 'คำตอบล่าสุด',
   quizChainBlocks: 'เชนความรู้ — บล็อกที่ปิดผนึกล่าสุด',

@@ -36,6 +36,7 @@ export const en = {
   // --- tables -------------------------------------------------------------
   copy: 'Copy',
   copied: 'Copied',
+  csvExport: 'Export CSV',
   latestBlocks: 'Latest blocks',
   latestAnswers: 'Latest answers',
   quizChainBlocks: 'Knowledge chain — latest sealed blocks',

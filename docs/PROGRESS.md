@@ -32,4 +32,11 @@
 - `apps/nex32scan/src/components/command-palette.tsx` (client): Ctrl/⌘+K toggle, Esc close, 250 ms debounced `/api/search`, ArrowUp/Down + Enter, dialog/combobox/listbox/option aria, quick links when empty. Zero new i18n keys (reuses `search`, `searchHint`, `noData`, nav labels).
 - `apps/nex32scan/src/lib/palette.ts` + `palette.test.ts` (4 tests: block/address/tx mapping, miss + malformed → null).
 - Mounted in `Shell` header beside `SearchBox`.
-- Gates: nex32scan typecheck clean, tests 36 pass, root lint clean. Next: DataTable + charts (2.2c).
+- Gates: nex32scan typecheck clean, tests 36 pass, root lint clean.
+
+## 2026-10-15 — PHASE 2.2c DataTable (done)
+- `apps/nex32scan/src/lib/table.ts` + `table.test.ts` (6 tests: stable sort incl. nulls-last, case-insensitive filter, RFC 4180 CSV quoting).
+- `apps/nex32scan/src/components/data-table.tsx` (client): sortable headers (`aria-sort`), filter input, client pagination, CSV export of filtered rows.
+- Blocks page rewritten onto `DataTable` (all rows client-side; `?page` scheme retired — snapshot already embeds all blocks): sortable height/age/miner/answers/difficulty/reward, filter, CSV.
+- i18n `csvExport` en+th (parity green).
+- Gates: nex32scan typecheck clean, tests 42 pass, root lint clean. Next: charts (2.2d, zero-dep SVG).
