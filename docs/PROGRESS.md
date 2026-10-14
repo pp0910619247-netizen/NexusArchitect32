@@ -39,4 +39,9 @@
 - `apps/nex32scan/src/components/data-table.tsx` (client): sortable headers (`aria-sort`), filter input, client pagination, CSV export of filtered rows.
 - Blocks page rewritten onto `DataTable` (all rows client-side; `?page` scheme retired — snapshot already embeds all blocks): sortable height/age/miner/answers/difficulty/reward, filter, CSV.
 - i18n `csvExport` en+th (parity green).
-- Gates: nex32scan typecheck clean, tests 42 pass, root lint clean. Next: charts (2.2d, zero-dep SVG).
+- Gates: nex32scan typecheck clean, tests 42 pass, root lint clean.
+
+## 2026-10-15 — PHASE 2.2d Charts (done)
+- `apps/nex32scan/src/lib/chart.ts` + `chart.test.ts` (5 tests: peak normalize, flat/empty/zero, negative clamp, even centers).
+- `apps/nex32scan/src/components/era-chart.tsx` (server SVG, zero deps): 10 Genesis era bars colored from shared `chartPalette`, `<title>` tooltips with exact NEX, `role="img"` label. Wired above the halving table on the token page.
+- Gates: nex32scan typecheck clean, tests 47 pass, root lint clean. PHASE 2 core components complete. Next: PHASE 3 explorer pages.

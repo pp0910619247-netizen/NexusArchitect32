@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { Card, Shell, Table, langFrom } from '@/components/shell';
+import { EraChart } from '@/components/era-chart';
 import { dictionary, fill } from '@/i18n';
 import { formatCount, formatNex } from '@/lib/format';
 import { GENESIS_FACTS, genesisEraRows } from '@/lib/reward';
@@ -65,6 +66,9 @@ export default async function Page({ params }: { params: { lang: string } }) {
       </div>
 
       <Card title={t.halvingTable} bodyClassName="">
+        <div className="border-b border-stone-200 px-4 pt-3">
+          <EraChart eras={eras} label={t.halvingTable} />
+        </div>
         <Table
           head={[t.eraColumn, t.blocksColumn, t.perBlockColumn, t.eraTotalColumn]}
           rows={eras.map((era) => [
