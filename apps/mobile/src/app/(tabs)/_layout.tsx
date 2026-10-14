@@ -38,6 +38,20 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="explorer"
+        options={{
+          title: t('nav.explorer'),
+          tabBarIcon: ({ color, size }) => <Ionicons name="globe" size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="project"
+        options={{
+          title: t('project.sale'),
+          tabBarIcon: ({ color, size }) => <Ionicons name="pie-chart" size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="settings"
         options={{
           title: t('nav.settings'),

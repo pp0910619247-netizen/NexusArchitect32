@@ -60,4 +60,9 @@
 ## 2026-10-15 — PHASE 3.11/3.12 PWA + OG (done)
 - `public/manifest.webmanifest` (standalone, theme cream, 192 + logo icons); layout links manifest + apple touch icon.
 - Dynamic per-block OG image (`opengraph-image.tsx`, edge, `next/og` only): height + discipline-neutral title, never answers/keys.
-- Verified `next build` green with new routes (leaderboard/problem/OG listed). Next: PHASE 4 mobile screens.
+- Verified `next build` green with new routes (leaderboard/problem/OG listed).
+
+## 2026-10-15 — PHASE 4.1/4.2 Mobile tabs + real chat (done)
+- Registered orphan `project.tsx` as 6th tab (`project.sale` title, pie-chart icon).
+- Rewrote Chat tab onto `useAiChat` (real provider calls, Memory-ranked system prompt, honest unconfigured state, per-role bubbles, error line). Fixed refresh-loop hazard via stable `refreshChat` dep.
+- Gates: mobile typecheck clean, tests 148 pass, root lint clean. Next: PHASE 5 forge scaffolding (pipeline code, not content).

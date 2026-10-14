@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   FlatList,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,32 +13,35 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useAiChat } from '@/lib/ai/use-ai-chat';
 import { useTranslation } from '@/providers/language-provider';
-import logoImage from '@/assets/images/logo.png';
 
-interface ChatMessage {
-  id: string;
-  text: string;
-  sentAt: number;
-}
-
+/**
+ * Chat tab: real provider-backed conversation via `useAiChat`.
+ * Persona + Memory Book context are assembled on-device; the API key never
+ * leaves SecureStore except inside the HTTPS request. When nothing is
+ * configured the screen says so instead of faking replies.
+ */
 export default function ChatScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const chat = useAiChat();
   const [draft, setDraft] = useState('');
+  const refreshChat = chat.refresh;
 
-  const canSend = draft.trim().length > 0;
+  useEffect(() => {
+    refreshChat();
+  }, [refreshChat]);
+
+  const canSend = draft.trim().length > 0 && !chat.sending && chat.ready;
 
   const send = () => {
     if (!canSend) {
       return;
     }
-    setMessages((prev) => [
-      ...prev,
-      { id: `${Date.now()}-${prev.length}`, text: draft.trim(), sentAt: Date.now() },
-    ]);
+    const text = draft.trim();
     setDraft('');
+    void chat.send(text);
   };
 
   return (
@@ -47,29 +49,41 @@ export default function ChatScreen() {
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      {!chat.ready ? (
+        <View style={styles.notice}>
+          <ThemedText type="small" themeColor="textSecondary">
+            {chat.needsModel ? t('settings.model.verifyFirst') : t('chat.notConfigured')}
+          </ThemedText>
+        </View>
+      ) : null}
       <FlatList
-        data={messages}
+        data={[...chat.turns]}
         keyExtractor={(message) => message.id}
-        contentContainerStyle={[styles.list, messages.length === 0 && styles.listEmpty]}
+        contentContainerStyle={[styles.list, chat.turns.length === 0 && styles.listEmpty]}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Image
-              source={logoImage}
-              style={styles.logo}
-              accessibilityLabel={t('app.name')}
-            />
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('chat.empty')}
-            </ThemedText>
-          </View>
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('chat.empty')}
+          </ThemedText>
         }
         renderItem={({ item }) => (
-          <ThemedView type="backgroundElement" style={styles.bubble}>
-            <ThemedText type="smallBold">{t('chat.you')}</ThemedText>
+          <ThemedView
+            type="backgroundElement"
+            style={[styles.bubble, item.role === 'user' ? styles.userBubble : styles.aiBubble]}
+          >
+            <ThemedText type="smallBold">
+              {item.role === 'user' ? t('chat.you') : t('chat.persona')}
+            </ThemedText>
             <ThemedText type="small">{item.text}</ThemedText>
           </ThemedView>
         )}
       />
+      {chat.errorKey !== null ? (
+        <View style={styles.notice}>
+          <ThemedText type="small" themeColor="textSecondary">
+            {t(chat.errorKey)}
+          </ThemedText>
+        </View>
+      ) : null}
       <View style={styles.composer}>
         <TextInput
           style={[
@@ -87,6 +101,7 @@ export default function ChatScreen() {
           accessibilityLabel={t('chat.inputPlaceholder')}
           onSubmitEditing={send}
           returnKeyType="send"
+          editable={chat.ready && !chat.sending}
         />
         <Pressable
           accessibilityRole="button"
@@ -95,9 +110,7 @@ export default function ChatScreen() {
           disabled={!canSend}
           style={[styles.sendButton, !canSend && styles.disabled]}
         >
-          <ThemedText type="smallBold" themeColor="textInverse">
-            {t('chat.send')}
-          </ThemedText>
+          <ThemedText type="smallBold">{chat.sending ? '…' : t('chat.send')}</ThemedText>
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -117,22 +130,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  empty: {
-    alignItems: 'center',
-    gap: Spacing.three,
-  },
-  logo: {
-    width: 72,
-    height: 72,
-    borderRadius: 16,
-  },
   bubble: {
     borderRadius: Spacing.three,
     padding: Spacing.two,
     paddingHorizontal: Spacing.three,
-    alignSelf: 'flex-start',
     gap: Spacing.half,
     maxWidth: '90%',
+  },
+  userBubble: {
+    alignSelf: 'flex-start',
+  },
+  aiBubble: {
+    alignSelf: 'flex-end',
   },
   composer: {
     flexDirection: 'row',
@@ -152,10 +161,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 2,
     borderRadius: Spacing.two,
-    // Brand-gold primary button with an inverse (white) label.
-    backgroundColor: '#B45309',
+    backgroundColor: '#3c87f7',
   },
   disabled: {
     opacity: 0.5,
+  },
+  notice: {
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.two,
   },
 });
