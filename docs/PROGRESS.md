@@ -44,4 +44,9 @@
 ## 2026-10-15 — PHASE 2.2d Charts (done)
 - `apps/nex32scan/src/lib/chart.ts` + `chart.test.ts` (5 tests: peak normalize, flat/empty/zero, negative clamp, even centers).
 - `apps/nex32scan/src/components/era-chart.tsx` (server SVG, zero deps): 10 Genesis era bars colored from shared `chartPalette`, `<title>` tooltips with exact NEX, `role="img"` label. Wired above the halving table on the token page.
-- Gates: nex32scan typecheck clean, tests 47 pass, root lint clean. PHASE 2 core components complete. Next: PHASE 3 explorer pages.
+- Gates: nex32scan typecheck clean, tests 47 pass, root lint clean. PHASE 2 core components complete.
+
+## 2026-10-15 — PHASE 3.3 Problem page (done)
+- `apps/nex32scan/src/app/[lang]/problem/[height]/page.tsx` (dynamic): statement EN/TH + options (reveal highlight), public metadata (discipline, difficulty bits, solve rate, miner, content hash), answer shown only after reveal + commitment seal; holdout never rendered (no holdout set published).
+- Block page Problem card links to the problem view. Zero new i18n keys.
+- Gates: nex32scan typecheck clean, root lint clean. Next: leaderboards (3.9).

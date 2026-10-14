@@ -102,7 +102,17 @@ export default async function Page({ params }: { params: { lang: string; height:
               </dl>
             </Card>
 
-            <Card title={t.problem}>
+            <Card
+              title={t.problem}
+              action={
+                <Link
+                  className="text-xs text-stone-900 underline decoration-amber-400 underline-offset-2 hover:decoration-amber-700"
+                  href={`/${lang}/problem/${height}`}
+                >
+                  {t.problem} #{formatCount(height)} →
+                </Link>
+              }
+            >
               <p className="mb-3 text-sm text-stone-800">
                 {lang === 'th' ? block.promptTh : block.promptEn}
               </p>
