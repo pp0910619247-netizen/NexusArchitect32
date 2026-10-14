@@ -79,4 +79,8 @@
 - #1 `GET /llms.txt` route: agent index (stats, 20 recent blocks, API, tokenomics facts; no answers/keys; 404 when off).
 - #2 NL read-only search (`lib/nl-search.ts` + 5 tests): allowlisted EN/TH intents wired into the search page result chain.
 - #3 Discipline co-occurrence map (`lib/discipline-graph.ts` + 3 tests, SVG component): node sizes from sealed blocks, edges only for genuine cross items; home-page section.
-- Gates: nex32scan typecheck clean, tests 59 pass, root lint clean. Next: full build verification.
+- Gates: nex32scan typecheck clean, tests 59 pass, root lint clean.
+
+## 2026-10-15 — CI workflow (done)
+- `.github/workflows/ci.yml`: gates (install/typecheck/lint/test/build + i18n parity), contracts (`forge test`), secrets (`gitleaks`, full history).
+- Next: coverage ≥80% measurement, Lighthouse CI, Slither/fuzz in CI.
