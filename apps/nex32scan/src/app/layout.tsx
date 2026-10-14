@@ -37,7 +37,8 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     url: SITE_URL,
   },
-  icons: { icon: '/logo.png' },
+  icons: { icon: '/logo.png', apple: '/icon-192.png' },
+  manifest: '/manifest.webmanifest',
   twitter: {
     card: 'summary',
     title: 'NEX32SCAN — Nexus Architect explorer',

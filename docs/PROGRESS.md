@@ -55,4 +55,9 @@
 - `apps/nex32scan/src/lib/leaderboard.ts` + `leaderboard.test.ts` (4 tests): per-miner blocks/answers/correct/accuracy/wins; answers attributed ONLY from per-answer rows (block totals never credited to one address); top-3 per discipline.
 - `apps/nex32scan/src/app/[lang]/leaderboard/page.tsx` (dynamic): sortable DataTable board + per-discipline top-3 cards; NO human/AI/centaur splits (chain records no solver kind — inventing them would fake data).
 - Nav link + sitemap entry; i18n `leaderboard/rank/wins/accuracy` en+th.
-- Gates: nex32scan typecheck clean, tests 51 pass, root lint clean. Next: PWA + SEO pass (3.11–3.12).
+- Gates: nex32scan typecheck clean, tests 51 pass, root lint clean.
+
+## 2026-10-15 — PHASE 3.11/3.12 PWA + OG (done)
+- `public/manifest.webmanifest` (standalone, theme cream, 192 + logo icons); layout links manifest + apple touch icon.
+- Dynamic per-block OG image (`opengraph-image.tsx`, edge, `next/og` only): height + discipline-neutral title, never answers/keys.
+- Verified `next build` green with new routes (leaderboard/problem/OG listed). Next: PHASE 4 mobile screens.
