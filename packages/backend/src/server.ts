@@ -1,7 +1,10 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadEnvFile } from './env.js';
 import { buildProblemApi } from './problem-bank/app.js';
 import { ProblemBank } from './problem-bank/ProblemBank.js';
+
+loadEnvFile();
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const bank = new ProblemBank({ rootDir: root });

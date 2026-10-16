@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { SectionCard } from '@/components/section-card';
+import { GoogleClientIdRow } from '@/components/settings/google-client-id-row';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { signInWithGoogle } from '@/lib/auth/google-sign-in';
 import { resolveGoogleClientId } from '@/lib/auth/google-client-id';
 import { useTranslation } from '@/providers/language-provider';
 import { useAuth } from '@/providers/auth-provider';
 import type { TranslationKey } from '@nexus/shared';
+import brandMark from '@/assets/icon.png';
 
 export default function SignInScreen() {
   const { t } = useTranslation();
+  const theme = useTheme();
   const { signIn } = useAuth();
   const [busy, setBusy] = useState(false);
   const [flashKey, setFlashKey] = useState<TranslationKey | null>(null);
@@ -43,11 +47,13 @@ export default function SignInScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.logoContainer}>
-        <ThemedText type="title" style={styles.logoText}>
-          {'🌍'}
-        </ThemedText>
+        <Image
+          source={brandMark}
+          style={styles.logo}
+          accessibilityLabel={t('app.name')}
+        />
       </View>
       <View style={styles.content}>
         <ThemedText type="title" style={styles.title}>
@@ -58,9 +64,16 @@ export default function SignInScreen() {
         </ThemedText>
         <SectionCard title={t('settings.account')}>
           {!clientIdConfigured ? (
-            <ThemedText type="small" themeColor="textSecondary" style={styles.warning}>
-              {t('settings.google.notConfigured')}
-            </ThemedText>
+            <>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.warning}>
+                {t('settings.google.notConfigured')}
+              </ThemedText>
+              <GoogleClientIdRow
+                onSaved={() => {
+                  void resolveGoogleClientId().then((id) => setClientIdConfigured(!!id));
+                }}
+              />
+            </>
           ) : (
             <ThemedText type="small" themeColor="textSecondary">
               {t('auth.signInRequired')}
@@ -88,15 +101,16 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0a0a0f',
   },
   logoContainer: {
     alignItems: 'center',
     marginTop: Spacing.five,
     marginBottom: Spacing.three,
   },
-  logoText: {
-    fontSize: 64,
+  logo: {
+    width: 96,
+    height: 96,
+    borderRadius: 20,
   },
   content: {
     flex: 1,

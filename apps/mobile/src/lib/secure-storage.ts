@@ -1,7 +1,6 @@
-import * as SecureStore from 'expo-secure-store';
-
 import { maskApiKey } from './api-keys';
 import type { ProviderId } from './api-keys';
+import { secureDelete, secureGet, secureSet } from './secure-item';
 
 /**
  * API-key storage (AGENTS.md §6): keys live ONLY in the iOS Keychain /
@@ -18,11 +17,7 @@ const KEY_IDS: Readonly<Record<ProviderId, string>> = {
 
 /** Reads the raw key. Returns `null` when absent or unavailable on device. */
 export async function readApiKey(provider: ProviderId): Promise<string | null> {
-  try {
-    return await SecureStore.getItemAsync(KEY_IDS[provider]);
-  } catch {
-    return null;
-  }
+  return secureGet(KEY_IDS[provider]);
 }
 
 /** Reads the key and immediately masks it — raw keys never reach component state. */
@@ -33,10 +28,10 @@ export async function readMaskedApiKey(provider: ProviderId): Promise<string | n
 
 /** Persists a key in SecureStore. Throws when the device keystore rejects it. */
 export async function writeApiKey(provider: ProviderId, key: string): Promise<void> {
-  await SecureStore.setItemAsync(KEY_IDS[provider], key.trim());
+  await secureSet(KEY_IDS[provider], key.trim());
 }
 
 /** Removes a stored key. */
 export async function deleteApiKey(provider: ProviderId): Promise<void> {
-  await SecureStore.deleteItemAsync(KEY_IDS[provider]);
+  await secureDelete(KEY_IDS[provider]);
 }

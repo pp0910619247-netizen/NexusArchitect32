@@ -1,20 +1,57 @@
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { useColorScheme } from 'react-native';
 
 import { LanguageProvider } from '@/providers/language-provider';
+import { AuthProvider, useAuth } from '@/providers/auth-provider';
+import { useTheme } from '@/hooks/use-theme';
+import { useEffect, useState } from 'react';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
 
-/**
- * Root layout. The app ships one warm cream theme (gold accent), so the
- * navigation theme is pinned to `DefaultTheme` instead of following the OS
- * colour scheme.
- */
+function AppContent() {
+  const { isSignedIn, isLoading } = useAuth();
+  const theme = useTheme();
+  const [layoutReady, setLayoutReady] = useState(false);
+
+  useEffect(() => {
+    if (!isLoading) setLayoutReady(true);
+  }, [isLoading]);
+
+  if (isLoading || !layoutReady) {
+    return (
+      <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" color={theme.accent} />
+      </View>
+    );
+  }
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      {isSignedIn ? (
+        <Stack.Screen name="(tabs)" />
+      ) : (
+        <Stack.Screen name="(auth)/sign-in" />
+      )}
+    </Stack>
+  );
+}
+
+const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});
+
 export default function RootLayout() {
+  const colorScheme = useColorScheme();
   return (
     <LanguageProvider>
-      <ThemeProvider value={DefaultTheme}>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-        </Stack>
-      </ThemeProvider>
+      <AuthProvider>
+        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+          <AppContent />
+        </ThemeProvider>
+      </AuthProvider>
     </LanguageProvider>
   );
 }

@@ -1,5 +1,5 @@
 import { openDatabaseAsync, type SQLiteDatabase, type SQLiteOpenOptions } from 'expo-sqlite';
-import * as SecureStore from 'expo-secure-store';
+import { secureGet, secureSet } from '../lib/secure-item';
 
 const DB_NAME = 'nexus-memory.db';
 const SECURE_KEY_ID = 'memory-sqlcipher-key';
@@ -38,25 +38,32 @@ export async function createMemoryTables(db: SQLiteDatabase): Promise<void> {
 export const ROLLING_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 /**
- * Open (or create) the encrypted memory database.
- * On first run a random key is generated and persisted in SecureStore.
- * Subsequent runs reuse the same key.
+ * Open (or create) the memory database.
+ * Native: SQLCipher-encrypted, key generated once and kept in SecureStore.
+ * Web: SQLCipher is unavailable, so the database opens unencrypted (the web
+ * build is a demo surface; production data lives in the native app).
  */
 let dbPromise: Promise<SQLiteDatabase> | null = null;
 
 export async function getMemoryDb(): Promise<SQLiteDatabase> {
   if (dbPromise) return dbPromise;
 
-  let encryptionKey = await SecureStore.getItemAsync(SECURE_KEY_ID);
-  if (!encryptionKey) {
-    // 256-bit key as hex (32 bytes)
-    const bytes = new Uint8Array(32);
-    crypto.getRandomValues(bytes);
-    encryptionKey = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
-    await SecureStore.setItemAsync(SECURE_KEY_ID, encryptionKey);
+  // SQLCipher is native-only: on web the database opens unencrypted.
+  const isWeb = typeof window !== 'undefined';
+  let encryptionKey: string | null = null;
+  if (!isWeb) {
+    encryptionKey = await secureGet(SECURE_KEY_ID);
+    if (!encryptionKey) {
+      // 256-bit key as hex (32 bytes)
+      const bytes = new Uint8Array(32);
+      crypto.getRandomValues(bytes);
+      encryptionKey = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+      await secureSet(SECURE_KEY_ID, encryptionKey);
+    }
   }
 
-  dbPromise = openDatabaseAsync(DB_NAME, { key: encryptionKey } as unknown as SQLiteOpenOptions).then((db) => {
+  const options = encryptionKey !== null ? ({ key: encryptionKey } as unknown as SQLiteOpenOptions) : {};
+  dbPromise = openDatabaseAsync(DB_NAME, options).then((db) => {
     return createMemoryTables(db).then(() => db);
   });
 

@@ -18,6 +18,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadEnvFile } from '../env.js';
+
+loadEnvFile();
 import { getDiscipline } from './disciplines.js';
 import type { QuizBlock } from './types.js';
 import { pickWinner } from './winner.js';

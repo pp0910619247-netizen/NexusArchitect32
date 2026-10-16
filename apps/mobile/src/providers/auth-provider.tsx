@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { ReactNode } from 'react';
-import * as SecureStore from 'expo-secure-store';
+import { secureDelete, secureGet, secureSet } from '@/lib/secure-item';
 import type { GoogleUserInfo } from '@/lib/auth/google-sign-in';
 
 const AUTH_STORAGE_KEY = 'nexus_auth_user';
@@ -21,7 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    void SecureStore.getItemAsync(AUTH_STORAGE_KEY)
+    void secureGet(AUTH_STORAGE_KEY)
       .then((stored) => {
         if (!cancelled && stored) {
           try {
@@ -40,12 +40,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(async (newUser: GoogleUserInfo) => {
-    await SecureStore.setItemAsync(AUTH_STORAGE_KEY, JSON.stringify(newUser));
+    await secureSet(AUTH_STORAGE_KEY, JSON.stringify(newUser));
     setUser(newUser);
   }, []);
 
   const signOut = useCallback(async () => {
-    await SecureStore.deleteItemAsync(AUTH_STORAGE_KEY);
+    await secureDelete(AUTH_STORAGE_KEY);
     setUser(null);
   }, []);
 

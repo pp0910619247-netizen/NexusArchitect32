@@ -1,6 +1,9 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadEnvFile } from '../env.js';
+
+loadEnvFile();
 import { AdminConsole } from './admin.js';
 import { createMilestoneAnchor, type MilestoneAnchorClient } from './anchor.js';
 import { MilestoneAnchorCoordinator } from './milestone-anchor.js';
@@ -12,12 +15,11 @@ import { QuizScheduler } from './scheduler.js';
 import { buildChainApi } from './server.js';
 import { ChainStore } from './store.js';
 import { QuizChain } from './quiz-chain.js';
-import { registerQuizApp } from '../worldbank/quiz-app.js';
 
 export interface ChainNodeOptions {
   readonly port?: number;
   readonly host?: string;
-  /** Base interval between blocks in ms (default 3,600,000 ≈ the spec's 60 min). */
+  /** Base interval between blocks in ms (default 60,000 ≈ the spec's 60 s). */
   readonly intervalMs?: number;
   readonly jitterMs?: number;
   readonly adminUsername?: string;
@@ -53,7 +55,7 @@ export interface ChainNode {
 }
 
 /**
- * Wires the full quiz-chain node: chain + scheduler (60 min ± jitter, strict
+ * Wires the full quiz-chain node: chain + scheduler (60 s ± jitter, strict
  * sequencing) + admin console + HTTP API, and serves a Thai dashboard.
  */
 export async function startChainNode(options: ChainNodeOptions = {}): Promise<ChainNode> {
@@ -209,9 +211,6 @@ export async function startChainNode(options: ChainNodeOptions = {}): Promise<Ch
     return buildAdminHtml();
   });
 
-  // Local world-v1 quiz trainer for Windows 11 browsers: http://localhost:<port>/quiz
-  registerQuizApp(app, { allowRemote: process.env.NEXUS_QUIZ_ALLOW_REMOTE === '1' });
-
   scheduler.start();
   await app.listen({ port, host });
   const address = app.server.address();
@@ -284,7 +283,7 @@ async function refresh() {
       question.options.map((o, i) => '<button onclick="answer(' + blockHeight + ',' + i + ')">' + o + '</button>').join('') +
       '</div><div id="answerMsg" class="muted" style="margin-top:8px"></div></div>';
   }
-  const rows = blocks.body.blocks.map((b) => '<tr><td>#' + b.height + pill(b) + '</td><td class="hash">' + b.hash.slice(0, 18) + '…</td><td>' + b.difficultyBits + ' bits</td><td>' + b.attempts.toLocaleString() + '</td><td>' + b.question.disciplineTh + ' · ' + b.question.difficulty + '/10</td><td class="ok">' + (b.revealedAnswerIndex != null ? (b.question.options[b.revealedAnswerIndex] || '—') : '—') + '</td></tr>').join('');
+  const rows = blocks.body.blocks.map((b) => '<tr><td>#' + b.height + pill(b) + '</td><td class="hash">' + b.hash.slice(0, 18) + '…</td><td>' + b.difficultyBits + ' bits</td><td>' + b.attempts.toLocaleString() + '</td><td>' + b.question.disciplineTh + ' · ' + b.question.difficulty + '/10</td><td class="ok">' + (b.revealedAnswerIndex != null ? ('ข้อ ' + (b.revealedAnswerIndex + 1)) : '—') + '</td></tr>').join('');
   document.getElementById('app').innerHTML =
     '<div class="card row"><div>ความสูง: <b>#' + st.height + '</b></div><div>แฮชทั้งหมด: <b>' + st.totalAttempts.toLocaleString() + '</b></div>' +
     '<div>คำตอบถูก: <b class="ok">' + st.correctAnswers + '</b>/' + st.totalAnswers + '</div><div>ไมล์สโตนล่าสุด: <b>#' + st.lastMilestoneHeight + '</b></div>' +

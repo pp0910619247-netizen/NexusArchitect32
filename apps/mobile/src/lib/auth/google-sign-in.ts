@@ -1,6 +1,6 @@
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
-import * as SecureStore from 'expo-secure-store';
+import { secureDelete, secureGet, secureSet } from '../secure-item';
 
 /**
  * Google Sign-In via expo-auth-session (authorization-code + PKCE).
@@ -103,7 +103,7 @@ export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
       name: typeof payload.name === 'string' ? payload.name : payload.email,
       ...(typeof payload.picture === 'string' ? { picture: payload.picture } : {}),
     };
-    await SecureStore.setItemAsync(GOOGLE_USER_STORAGE_KEY, JSON.stringify(user));
+    await secureSet(GOOGLE_USER_STORAGE_KEY, JSON.stringify(user));
     return { status: 'success', user };
   } catch {
     return { status: 'error' };
@@ -113,7 +113,7 @@ export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
 /** Restores the previously signed-in Google user from secure storage. */
 export async function restoreGoogleUser(): Promise<GoogleUserInfo | null> {
   try {
-    const stored = await SecureStore.getItemAsync(GOOGLE_USER_STORAGE_KEY);
+    const stored = await secureGet(GOOGLE_USER_STORAGE_KEY);
     return stored ? JSON.parse(stored) : null;
   } catch {
     return null;
@@ -122,5 +122,5 @@ export async function restoreGoogleUser(): Promise<GoogleUserInfo | null> {
 
 /** Signs out from Google by clearing stored user data. */
 export async function signOutFromGoogle(): Promise<void> {
-  await SecureStore.deleteItemAsync(GOOGLE_USER_STORAGE_KEY);
+  await secureDelete(GOOGLE_USER_STORAGE_KEY);
 }
