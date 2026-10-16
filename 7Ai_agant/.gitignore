@@ -1,0 +1,17 @@
+# ===== secrets =====
+# กฎเหล็ก AGENTS.md §6: ห้าม commit ไฟล์ .env ทุกชนิด
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# ===== regenerable model index (3 MB) =====
+# สร้างใหม่ได้จาก GET https://openrouter.ai/api/v1/models
+# เก็บไว้แค่รายการรุ่นที่ใช้จริง (models-gemini.txt / models-nvidia.txt) ซึ่งมีขนาดเล็กพอให้ commit ได้
+models-openrouter.json
+
+# ===== tooling noise =====
+node_modules/
+.DS_Store
+*.log
