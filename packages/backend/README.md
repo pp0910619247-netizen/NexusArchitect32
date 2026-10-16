@@ -226,6 +226,33 @@ pnpm --filter @nexus/backend problem:seed
 
 The set cycles difficulty 1–10 and uses 2 disciplines per item. The deterministic answers/salts remain ignored.
 
+## Knowledge Forge randomizer (สุ่มข้อสอบ 2,500/ระดับ)
+
+Samples the deterministic world bank with a seeded RNG and repackages items as
+**TRUE/FALSE verdict** questions (ผู้ขุดตัดสิน ถูก/ผิด พร้อมเหตุผล — ไม่มีตัวเลือก ก/ข/ค/ง):
+
+```bash
+pnpm --filter @nexus/backend forge:random -- --tier ALPHA --count 2500 --seed 7 --start-height 1 --out <dir>
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--tier` | `ALPHA` | `ALPHA`(4) → `BETA`(6) → `GAMMA`(8) → `DELTA`(10) → `OMEGA`(12+QUANT) |
+| `--count` | `100` | items per pack (เป้าหมาย 2,500) |
+| `--seed` | `7` | deterministic RNG seed — same seed + same bank ⇒ identical pack |
+| `--start-height` | `1` | first block height assigned via `ProblemBank` |
+| `--out` | temp dir | output root (`problems/` public YAML + `private/` secrets) |
+
+Prints a JSON manifest: `{ tier, seed, requested, made, shortfall, verdicts, subjects, heights }`.
+`shortfall > 0` means the bank has no coverage for those slots (e.g. QUANT has
+no world-v1 items yet) — items are **never** invented to fill gaps. Every draft
+stays `draft` until the acceptance gate + human experts pass it.
+
+Deterministic guarantee: public YAML carries only statement + commitment hash;
+`true/false` answers and salts live in `private/problems/` and are revealed
+post-block. `private/explanations.json` (mode 0600) carries the per-item
+verdict + bilingual reasoning for the post-reveal screen.
+
 ## API
 
 | Method | Route | Result |

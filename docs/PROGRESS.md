@@ -89,3 +89,10 @@
 - Coverage providers (`@vitest/coverage-v8`, reason: DoD measurement): shared 96.5%/81.3% lines/branches, indexer 93.3%/88.2% (new `test/coverage.test.ts`, 5 tests â€” no threshold gaming), forge `pipeline.ts` 100%.
 - Flake fix: explicit 30 s timeouts on the two FS+scrypt backend tests (pass solo, starved under full parallel load; assertions untouched).
 - Gates: typecheck 7/7, lint clean, test 7/7 (backend 195, mobile 148, shared 52, nex32scan 59, indexer 8 + forge 43). Next: Lighthouse/axe on served build.
+
+## 2026-10-16 — Knowledge Forge randomizer + 12,500-item packs (done)
+- Tool: `packages/backend/src/forge/randomizer.ts` + CLI `forge:random` — seeded deterministic sampling of the world bank, TRUE/FALSE verdict format (no ¡/¢/¤/§ choices, no answer shown; reasoning explanation kept private for post-reveal).
+- Spec coverage: tiers ALPHA(4)  BETA(6)  GAMMA(8)  DELTA(10)  OMEGA(12+QUANT), 2,500 items each = 12,500 total, generated today with 0 shortfall (ALPHA seed 7 / BETA 71 / GAMMA 73 / DELTA 79 / OMEGA 83).
+- Honesty: QUANT has no world-v1 coverage  empty bank mapping, shortfall reported instead of filler (generator stage queued).
+- Private separation: public YAML = statement + commit hash only; verdict + salt in `private/problems/`; `private/explanations.json` (0600) carries per-item reasoning for the reveal screen. Packs live in git-ignored `packages/.forge-packs/` (rebuild from seed).
+- Gates: backend typecheck + lint clean, `forgeRandomizer.test.ts` 10 pass, full backend suite 205 pass.

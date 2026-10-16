@@ -19,7 +19,8 @@ export type DisciplineCode =
   | 'PSYN'
   | 'PHIL'
   | 'HIST'
-  | 'LING';
+  | 'LING'
+  | 'QUANT';
 
 export interface ForgeDiscipline {
   readonly code: DisciplineCode;
@@ -44,6 +45,7 @@ export const FORGE_DISCIPLINES: readonly ForgeDiscipline[] = [
   { code: 'PHIL', taxonomy: 'PhilPapers taxonomy', verification: 'Z3/Lean (formal items) + expert', requiresExpert: true },
   { code: 'HIST', taxonomy: 'Library of Congress Classification', verification: 'primary sources + expert', requiresExpert: true },
   { code: 'LING', taxonomy: 'Glottolog + standard subfields', verification: 'rule-consistency check + expert', requiresExpert: true },
+  { code: 'QUANT', taxonomy: 'arXiv quant-ph / QIP tracks', verification: 'statevector simulation + expert', requiresExpert: true },
 ];
 
 export type ForgeTierId = 'ALPHA' | 'BETA' | 'GAMMA' | 'DELTA' | 'OMEGA';
@@ -72,7 +74,7 @@ const TIER_NEW: Record<ForgeTierId, readonly DisciplineCode[]> = {
   BETA: ['BIO', 'MED'],
   GAMMA: ['ENG', 'ECON'],
   DELTA: ['PSYN', 'PHIL'],
-  OMEGA: ['HIST', 'LING'],
+  OMEGA: ['HIST', 'LING', 'QUANT'],
 };
 
 function cumulativeTiers(): Record<ForgeTierId, readonly DisciplineCode[]> {

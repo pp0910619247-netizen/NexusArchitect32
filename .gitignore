@@ -43,6 +43,9 @@ packages/private/
 # ===== generated world question banks (deterministic; rebuild with world:generate) =====
 packages/backend/questions/
 
+# ===== forged problem packs (drafts; rebuild with forge:random) =====
+packages/.forge-*
+
 # ===== local quiz-chain node data =====
 .chain-data/
 

@@ -25,6 +25,7 @@
     "problem:seed": "node dist/cli/problem-seed.js",
     "anchor:smoke": "node --enable-source-maps dist/chain/anchor-smoke.js",
     "chain:export": "node --enable-source-maps dist/chain/export-explorer.js",
+    "forge:random": "node --enable-source-maps dist/forge/randomize.js",
     "world:generate": "node --enable-source-maps dist/worldbank/generate.js",
     "world:validate": "node --enable-source-maps dist/worldbank/validate.js",
     "world:ai-eval": "node --enable-source-maps dist/worldbank/ai-eval.js",

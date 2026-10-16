@@ -11,8 +11,8 @@ import {
 } from '../src/forge/config.js';
 
 describe('forge config (spec §5.1–5.2)', () => {
-  it('defines 12 disciplines with taxonomy + verification paths (happy path)', () => {
-    expect(FORGE_DISCIPLINES).toHaveLength(12);
+  it('defines 13 disciplines with taxonomy + verification paths (happy path)', () => {
+    expect(FORGE_DISCIPLINES).toHaveLength(13);
     expect(FORGE_DISCIPLINES.map((d) => d.code)).toContain('MATH');
     expect(FORGE_DISCIPLINES.map((d) => d.code)).toContain('LING');
     for (const discipline of FORGE_DISCIPLINES) {
@@ -21,11 +21,11 @@ describe('forge config (spec §5.1–5.2)', () => {
     }
   });
 
-  it('requires human experts exactly for BIO/MED/PSYN/PHIL/HIST/LING (happy path)', () => {
+  it('requires human experts exactly for BIO/MED/PSYN/PHIL/HIST/LING/QUANT (happy path)', () => {
     const expert = new Set(
       FORGE_DISCIPLINES.filter((d) => d.requiresExpert).map((d) => d.code),
     );
-    expect([...expert].sort()).toEqual(['BIO', 'HIST', 'LING', 'MED', 'PHIL', 'PSYN']);
+    expect([...expert].sort()).toEqual(['BIO', 'HIST', 'LING', 'MED', 'PHIL', 'PSYN', 'QUANT']);
   });
 
   it('ships 5 tiers of 2,500 (2,000 public + 500 holdout) = 12,500 (happy path)', () => {
