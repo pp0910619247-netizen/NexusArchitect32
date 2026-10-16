@@ -116,3 +116,10 @@
 - B5: ImpactTreasury.vote() emits VoteCast(id, voter, support, forVotes, againstVotes).
 - B8: zero-address InvalidAddress guards on NexusMining(token, treasury), ImpactTreasury(token), TeamVesting(token, team).
 - Gates: forge 48 pass (+3), backend 266 pass (+2), full suite 566 pass (indexer 8 / shared 52 / mobile 162 / nex32scan 78 / backend 266), typecheck 7/7, lint clean.
+
+## 2026-10-16 — Forge: QUANT bridge to world-v2 (physics & quantum) (done)
+- CODE_TO_BANK.QUANT maps to `v2-physics` — the forge randomizer now samples the pure-compute world-v2 research bank; v2 items carry `v2-`-prefixed matching ids so only tiers that map them (OMEGA today) can draw them (proven: ALPHA problems/1.yaml sha256 unchanged).
+- v2BankItems(): subjects mapped onto the 12 chain discipline ids (2–4, deduped — explorer + admin injector safe); per-language option renderings give TRUE/FALSE claims real bilingual EN/TH text; items collapsing below 2 chain disciplines are skipped (shortfall reported, never filled).
+- OMEGA pack regenerated (seed 83, count 2500, start-height 10001): made 2500 / shortfall 0 / sources v1=1548, v2=952 / subjectCount mix now 2,3,4,6,8,10,12 / verdicts true 1229 false 1271.
+- CLI manifest gains `sources`; README forge section updated.
+- Gates: backend 271 pass (+5 bridge tests), full suite 571 pass, typecheck 7/7, lint clean.

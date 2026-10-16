@@ -243,10 +243,18 @@ pnpm --filter @nexus/backend forge:random -- --tier ALPHA --count 2500 --seed 7 
 | `--start-height` | `1` | first block height assigned via `ProblemBank` |
 | `--out` | temp dir | output root (`problems/` public YAML + `private/` secrets) |
 
-Prints a JSON manifest: `{ tier, seed, requested, made, shortfall, verdicts, subjects, heights }`.
-`shortfall > 0` means the bank has no coverage for those slots (e.g. QUANT has
-no world-v1 items yet) — items are **never** invented to fill gaps. Every draft
-stays `draft` until the acceptance gate + human experts pass it.
+Prints a JSON manifest: `{ tier, seed, requested, made, shortfall, verdicts, subjects, sources, heights }`.
+`sources` splits items by origin bank (`v1` = world curriculum, `v2` = research bank).
+`shortfall > 0` means the bank has no coverage for those slots — items are **never**
+invented to fill gaps. Every draft stays `draft` until the acceptance gate + human
+experts pass it.
+
+QUANT bridges to the pure-compute world-v2 bank (`v2-physics` = “physics &
+quantum”), so OMEGA packs carry physics & quantum items with per-language option
+renderings. Draft disciplines are mapped onto the 12 chain discipline ids before
+saving (`science`, `math`, …), so the explorer and the admin injector accept them.
+Only tiers that map a `v2-` id build the v2 bank — every other tier keeps
+byte-identical v1-only output.
 
 Deterministic guarantee: public YAML carries only statement + commitment hash;
 `true/false` answers and salts live in `private/problems/` and are revealed

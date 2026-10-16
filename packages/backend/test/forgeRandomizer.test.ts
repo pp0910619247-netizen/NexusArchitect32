@@ -13,11 +13,13 @@ import {
   shuffled,
   tierBankIds,
   tierOf,
+  v2BankItems,
   verifyPack,
   type BankItem,
 } from '../src/forge/randomizer.js';
 import { buildBank } from '../src/worldbank/generate.js';
 import type { WorldQuestion } from '../src/worldbank/compose.js';
+import type { WorldQuestionV2 } from '../src/worldbank/v2/schema.js';
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -123,8 +125,76 @@ describe('forge randomizer — tier sampling', () => {
     expect(shuffled([1, 2, 3], 1)).toEqual(shuffled([1, 2, 3], 1));
     expect(tierOf('BETA').disciplines).toContain('BIO');
     expect(tierBankIds(tierOf('ALPHA')).has('math')).toBe(true);
-    expect(CODE_TO_BANK.QUANT).toEqual([]);
+    expect(CODE_TO_BANK.QUANT).toEqual(['v2-physics']);
   });
+});
+
+describe('forge randomizer — world-v2 quantum bridge', () => {
+  const v2item = (overrides: Partial<WorldQuestionV2> = {}): WorldQuestionV2 => ({
+    id: 'w2-000001',
+    subjects: ['physics', 'computing', 'math', 'medicine'],
+    primarySubject: 'physics',
+    subjectCount: 4,
+    tier: 1,
+    difficulty: 4,
+    prompt: { en: 'Compute each clause.', th: 'คำนวณทุกข้อ' },
+    options: { en: ['1', '2', '3', '4'], th: ['๑', '๒', '๓', '๔'] },
+    answerIndex: 0,
+    explanation: { en: 'Verified by enumeration.', th: 'ตรวจสอบด้วยการค้นหาทั้งช่วง' },
+    clauses: [],
+    tags: ['quantum'],
+    verifiedYear: 2026,
+    ...overrides,
+  });
+
+  it('maps v2 subjects to chain-valid disciplines and keeps v2 matching ids (happy path)', () => {
+    const bank = v2BankItems([v2item()], 1_000);
+    expect(bank).toHaveLength(1);
+    expect(bank[0]!.index).toBe(1_000);
+    expect(bank[0]!.question.disciplines).toEqual(['science', 'ict', 'math', 'health']);
+    expect(bank[0]!.bankIds).toEqual(['v2-physics', 'v2-computing', 'v2-math', 'v2-medicine']);
+    expect(bank[0]!.question.id).toBe('w2-000001');
+  });
+
+  it('skips items whose subjects collapse below two chain disciplines (edge)', () => {
+    const bank = v2BankItems(
+      [v2item({ id: 'w2-000002', subjects: ['physics', 'chemistry', 'biology'] })],
+      0,
+    );
+    expect(bank).toEqual([]);
+  });
+
+  it('builds bilingual claims from v2 per-language option renderings (happy path)', () => {
+    const bank = v2BankItems([v2item()], 0);
+    const rng = mulberry32(2);
+    const draft = deriveVerdict('forge-OMEGA-0001', 'OMEGA', bank[0]!, true, rng);
+    expect(draft.input.statement.en).toContain(' — Answer: 1');
+    expect(draft.input.statement.th).toContain(' — คำตอบ: ๑');
+    expect(draft.input.answerPlain).toBe('true');
+    expect(draft.input.disciplines).toEqual(['science', 'ict', 'math', 'health']);
+  });
+
+  it('reaches v2 items only through the QUANT mapping (edge)', () => {
+    const v1 = buildBank().map((q, index) => ({ index, question: q }));
+    const v2 = v2BankItems(
+      Array.from({ length: 40 }, (_, i) => v2item({ id: `w2-bridge-${String(i).padStart(2, '0')}` })),
+      v1.length + 10,
+    );
+    const bank: BankItem[] = [...v1, ...v2];
+    const alpha = sampleTier(bank, 'ALPHA', 60, 3);
+    expect(alpha.drafts.every((d) => !d.sourceId.startsWith('w2-'))).toBe(true);
+    const omega = sampleTier(bank, 'OMEGA', 100, 5);
+    expect(omega.drafts.some((d) => d.sourceId.startsWith('w2-'))).toBe(true);
+    expect(verifyPack(omega)).toEqual([]);
+  }, 60_000);
+
+  it('keeps v1-only tiers byte-identical whether or not v2 items are present (edge)', () => {
+    const v1 = buildBank().map((q, index) => ({ index, question: q }));
+    const v2 = v2BankItems([v2item()], 999_999);
+    const without = sampleTier(v1, 'ALPHA', 30, 17);
+    const withV2 = sampleTier([...v1, ...v2], 'ALPHA', 30, 17);
+    expect(withV2.drafts.map((d) => d.input.salt)).toEqual(without.drafts.map((d) => d.input.salt));
+  }, 60_000);
 });
 
 describe('forge randomizer — ProblemBank persistence', () => {
