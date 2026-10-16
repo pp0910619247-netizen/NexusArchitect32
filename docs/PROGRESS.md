@@ -90,36 +90,43 @@
 - Flake fix: explicit 30 s timeouts on the two FS+scrypt backend tests (pass solo, starved under full parallel load; assertions untouched).
 - Gates: typecheck 7/7, lint clean, test 7/7 (backend 195, mobile 148, shared 52, nex32scan 59, indexer 8 + forge 43). Next: Lighthouse/axe on served build.
 
-## 2026-10-16 ó Knowledge Forge randomizer + 12,500-item packs (done)
-- Tool: `packages/backend/src/forge/randomizer.ts` + CLI `forge:random` ó seeded deterministic sampling of the world bank, TRUE/FALSE verdict format (no °/¢/§/ß choices, no answer shown; reasoning explanation kept private for post-reveal).
+## 2026-10-16 ‚Äî Knowledge Forge randomizer + 12,500-item packs (done)
+- Tool: `packages/backend/src/forge/randomizer.ts` + CLI `forge:random` ‚Äî seeded deterministic sampling of the world bank, TRUE/FALSE verdict format (no ‡∏Å/‡∏Ç/‡∏Ñ/‡∏á choices, no answer shown; reasoning explanation kept private for post-reveal).
 - Spec coverage: tiers ALPHA(4)  BETA(6)  GAMMA(8)  DELTA(10)  OMEGA(12+QUANT), 2,500 items each = 12,500 total, generated today with 0 shortfall (ALPHA seed 7 / BETA 71 / GAMMA 73 / DELTA 79 / OMEGA 83).
 - Honesty: QUANT has no world-v1 coverage  empty bank mapping, shortfall reported instead of filler (generator stage queued).
 - Private separation: public YAML = statement + commit hash only; verdict + salt in `private/problems/`; `private/explanations.json` (0600) carries per-item reasoning for the reveal screen. Packs live in git-ignored `packages/.forge-packs/` (rebuild from seed).
 - Gates: backend typecheck + lint clean, `forgeRandomizer.test.ts` 10 pass, full backend suite 205 pass.
 
-## 2026-10-16 ó P0 security fixes B1/B2/B7 (done)
-- B1 NexToken: inherits `ERC20Pausable` + `_update` override ó `pause()` now freezes transfers/mints for real; regression test added.
+## 2026-10-16 ‚Äî P0 security fixes B1/B2/B7 (done)
+- B1 NexToken: inherits `ERC20Pausable` + `_update` override ‚Äî `pause()` now freezes transfers/mints for real; regression test added.
 - B2 NexusMining: real commit-reveal. Problem = `keccak256(abi.encode(height, answerPlain, salt))`; miner = `keccak256(abi.encode(height, msg.sender, answerPlain, minerSalt))`; `closeBlock` reveals plaintext+salt and re-derives problem + every miner commitment on-chain (copied submissions, brute-forced hashes, cross-height replays all fail). New tests: front-run copy + wrong-salt/wrong-plaintext/unsubmitted/winner-not-verified paths.
 - B7 mobile wallet: `resolveConfirmedWallet` (pure) re-validates at confirm2, canonicalizes or flags invalid; input locked while confirming; 5 new tests.
 - Gates: forge 45 pass (was 43), pnpm typecheck 7/7, lint clean, tests 477 pass (backend 205, mobile 153, shared 52, nex32scan 59, indexer 8).
 
-## 2026-10-16 ó GitHub: nex32scan repo = website only (done)
+## 2026-10-16 ‚Äî GitHub: nex32scan repo = website only (done)
 - Built a standalone website-only snapshot from tracked+untracked-nonignored files: apps/nex32scan + packages/shared + packages/indexer + slim root config (package.json, pnpm-workspace, turbo, eslint, tsconfig, .npmrc, .vercelignore) + web CI (gates + gitleaks) + new README.
 - Verified standalone in a clean dir: pnpm install, typecheck 5/5, lint 0, tests 119 pass (shared 52 + indexer 8 + explorer 59), next build ok (full route set).
 - Force-pushed to https://github.com/pp0910619247-netizen/nex32scan main (9b393dd); verified via API: repo root has apps/nex32scan + packages/indexer + packages/shared only. Old monorepo state kept locally as tag ns-monorepo-backup-20261016.
 - Cleaned apps/mobile/.env: removed the copy-pasted backend block (was carrying DEPLOYER_PRIVATE_KEY inside the mobile app env). Key now lives only in packages/backend/.env (git-ignored); mobile .env holds only EXPO_PUBLIC_* values.
 - Servers live: quiz node :4100 (healthy), explorer :3000, Expo web :8081.
 
-## 2026-10-16 ó P1 audit fixes B3/B4/B5/B8 (done)
+## 2026-10-16 ‚Äî P1 audit fixes B3/B4/B5/B8 (done)
 - B3 chain guards: NexToken / NexusMining / ImpactTreasury / TeamVesting bind AMOY_CHAIN_ID (80002) immutably (chainIdBound); constructor + every write path revert ChainMismatch on any other chain (mirrors MilestoneAnchor/QuizQuestionSet pattern).
 - B4 backend anchor: every send/read asserts the RPC answers chain id 80002 (ANCHOR_CHAIN_ID_MISMATCH:<id>); non-Amoy chain descriptor rejected before building clients (ANCHOR_CHAIN_MISMATCH); URL regex kept only as a fast pre-filter.
 - B5: ImpactTreasury.vote() emits VoteCast(id, voter, support, forVotes, againstVotes).
 - B8: zero-address InvalidAddress guards on NexusMining(token, treasury), ImpactTreasury(token), TeamVesting(token, team).
 - Gates: forge 48 pass (+3), backend 266 pass (+2), full suite 566 pass (indexer 8 / shared 52 / mobile 162 / nex32scan 78 / backend 266), typecheck 7/7, lint clean.
 
-## 2026-10-16 ó Forge: QUANT bridge to world-v2 (physics & quantum) (done)
-- CODE_TO_BANK.QUANT maps to `v2-physics` ó the forge randomizer now samples the pure-compute world-v2 research bank; v2 items carry `v2-`-prefixed matching ids so only tiers that map them (OMEGA today) can draw them (proven: ALPHA problems/1.yaml sha256 unchanged).
-- v2BankItems(): subjects mapped onto the 12 chain discipline ids (2ñ4, deduped ó explorer + admin injector safe); per-language option renderings give TRUE/FALSE claims real bilingual EN/TH text; items collapsing below 2 chain disciplines are skipped (shortfall reported, never filled).
+## 2026-10-16 ‚Äî Forge: QUANT bridge to world-v2 (physics & quantum) (done)
+- CODE_TO_BANK.QUANT maps to `v2-physics` ‚Äî the forge randomizer now samples the pure-compute world-v2 research bank; v2 items carry `v2-`-prefixed matching ids so only tiers that map them (OMEGA today) can draw them (proven: ALPHA problems/1.yaml sha256 unchanged).
+- v2BankItems(): subjects mapped onto the 12 chain discipline ids (2‚Äì4, deduped ‚Äî explorer + admin injector safe); per-language option renderings give TRUE/FALSE claims real bilingual EN/TH text; items collapsing below 2 chain disciplines are skipped (shortfall reported, never filled).
 - OMEGA pack regenerated (seed 83, count 2500, start-height 10001): made 2500 / shortfall 0 / sources v1=1548, v2=952 / subjectCount mix now 2,3,4,6,8,10,12 / verdicts true 1229 false 1271.
 - CLI manifest gains `sources`; README forge section updated.
 - Gates: backend 271 pass (+5 bridge tests), full suite 571 pass, typecheck 7/7, lint clean.
+
+## 2026-10-16 ‚Äî Explorer fix: /blocks + /leaderboard 500 (RSC boundary) (done)
+- Found live: every /en/blocks and /en/leaderboard request 500'd (Next: `Functions cannot be passed directly to Client Components`) ‚Äî async server pages passed column defs (sortValue/text/render) + pageLabel closures into the client DataTable.
+- Fix: columns build inside new client wrappers (blocks-table.tsx, leaderboard-table.tsx); pages pass only plain rows via the new pure mapper toBlocksTableRows() (+3 tests incl. JSON round-trip proof); Badge/ShortAddress/AddressCell + LINK_CLASS moved to client-safe table-bits.tsx (shell re-exports; page imports unchanged).
+- Verified live: all routes 200 on :3001 (en/th blocks, leaderboard, block/1, problem/1, token, impact, search, api/explorer); nex32scan 81 pass, suite 574, typecheck/lint clean, next build green.
+- Pushed the same fix to the website-only repo (ns main 5010746; snapshot gates install/typecheck/lint/test/build all 0 before push).
+- Note: explorer now runs on :3001 (the backend problems API dist/server.js holds :3000); quiz node :4100 healthy.
