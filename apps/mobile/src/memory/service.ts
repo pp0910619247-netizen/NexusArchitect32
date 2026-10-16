@@ -1,5 +1,6 @@
 import type { MemoryRecord } from '@nexus/shared';
 import { getMemoryDb, ROLLING_TTL_SECONDS } from './schema';
+import { generateEmbedding, upsertVector, removeVector, searchVectors } from '@/lib/embeddings';
 
 // ---------------------------------------------------------------------------
 // Internal row shapes (mirror CREATE TABLE columns exactly)
@@ -82,6 +83,9 @@ export async function upsertCoreMemory(id: string, content: string): Promise<voi
     now,
     now,
   );
+  // Generate and store embedding for semantic search
+  const embedding = await generateEmbedding(content);
+  await upsertVector({ id, embedding, content, tier: 'CORE', pinned: false, createdAt: now });
 }
 
 export async function getCoreMemory(id: string): Promise<MemoryRecord | null> {
@@ -114,6 +118,9 @@ export async function upsertRollingMemory(id: string, content: string): Promise<
     now,
     expiresAt,
   );
+  // Generate and store embedding for semantic search
+  const embedding = await generateEmbedding(content);
+  await upsertVector({ id, embedding, content, tier: 'ROLLING', pinned: false, createdAt: now });
 }
 
 export async function getRollingMemory(id: string): Promise<MemoryRecord | null> {
@@ -173,12 +180,14 @@ export async function deleteMemoryRecord(id: string): Promise<void> {
   const db = await resolveOrThrow();
   await db.runAsync('DELETE FROM core_memory WHERE id = ?', id);
   await db.runAsync('DELETE FROM rolling_memory WHERE id = ?', id);
+  removeVector(id);
 }
 
 /** Convenience: remove a single Rolling record by id. */
 export async function deleteRollingMemory(id: string): Promise<void> {
   const db = await resolveOrThrow();
   await db.runAsync('DELETE FROM rolling_memory WHERE id = ?', id);
+  removeVector(id);
 }
 
 
@@ -188,4 +197,16 @@ export async function listCoreMemory(): Promise<MemoryRecord[]> {
     'SELECT * FROM core_memory ORDER BY pinned DESC, created_at DESC',
   );
   return rows.map(coreRowToRecord);
+}
+
+/**
+ * Semantic search over all memories using embeddings.
+ * Returns top-k matches sorted by similarity.
+ */
+export async function searchMemories(
+  query: string,
+  options: { topK?: number; minSimilarity?: number; includeCore?: boolean; includeRolling?: boolean } = {}
+) {
+  const { topK = 10, minSimilarity = 0.3, includeCore = true, includeRolling = true } = options;
+  return searchVectors(query, { topK, minSimilarity, includeCore, includeRolling });
 }

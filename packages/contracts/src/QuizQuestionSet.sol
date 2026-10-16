@@ -90,11 +90,7 @@ contract QuizQuestionSet is Ownable2Step, Pausable, ReentrancyGuard {
     mapping(uint256 => bool) private _knownSets;
 
     event SetPublished(
-        uint256 indexed setId,
-        bytes32 indexed bankRoot,
-        string schema,
-        uint32 questionCount,
-        uint256 chainId
+        uint256 indexed setId, bytes32 indexed bankRoot, string schema, uint32 questionCount, uint256 chainId
     );
     event ItemStored(uint256 indexed setId, bytes32 indexed itemKey, bytes32 sourceHash, bytes32 answerCommit);
     event AnswerRevealed(uint256 indexed setId, bytes32 indexed itemKey, uint8 answerIndex, bytes32 salt);
@@ -165,12 +161,7 @@ contract QuizQuestionSet is Ownable2Step, Pausable, ReentrancyGuard {
 
     /// @notice Stores one item's full bilingual text plus its answer commitment.
     /// @dev    The answer index is NOT accepted here — only `answerCommit`.
-    function storeItem(uint256 setId, ItemInput calldata input)
-        external
-        onlyOwner
-        onlyAmoy
-        whenNotPaused
-    {
+    function storeItem(uint256 setId, ItemInput calldata input) external onlyOwner onlyAmoy whenNotPaused {
         QuestionSet storage set = _sets[setId];
         if (!set.published) revert UnknownSet();
         if (set.itemCount >= MAX_SET_ITEMS) revert TooManyItems();

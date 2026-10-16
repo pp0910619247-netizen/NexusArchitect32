@@ -25,18 +25,11 @@ export function ActionButton({ label, onPress, disabled = false, tone = 'primary
       disabled={disabled}
       style={({ pressed }) => [
         styles.base,
-        // Primary = brand gold with an inverse label; muted = white surface
-        // with a hairline border so it reads on the cream page.
-        tone === 'primary'
-          ? { backgroundColor: theme.accent }
-          : { backgroundColor: theme.backgroundElement, borderColor: theme.border, borderWidth: 1 },
+        { backgroundColor: tone === 'primary' ? theme.backgroundSelected : theme.background },
         (pressed || disabled) && styles.dimmed,
       ]}
     >
-      <ThemedText
-        type="small"
-        themeColor={tone === 'primary' ? 'textInverse' : 'textSecondary'}
-      >
+      <ThemedText type="small" themeColor={tone === 'primary' ? 'text' : 'textSecondary'}>
         {label}
       </ThemedText>
     </Pressable>

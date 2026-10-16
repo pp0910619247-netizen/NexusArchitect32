@@ -37,7 +37,6 @@ export type { QuestionIntegrityChecker } from './block.js';
 export { answerCommitmentForQuestion, buildBank, buildQuestion, combinedCountForSlot, CROSS_FROM_SLOT, difficultyForSlot, disciplineIdsForSlot, disciplineLabelForIds, HARD_LEGACY_LAST_SLOT, isLegacySlot, MAX_COMBINED_DISCIPLINES, TOTAL_QUESTIONS } from './quiz-bank.js';
 export { expectedPublicContentHashForHeight } from './question-factory.js';
 export { commitAnswerChoice, effectiveKey, isChoiceCorrect } from './answer-gate.js';
-export { pickWinner } from './winner.js';
 export { defaultQuestionFactory, QuestionFactory } from './question-factory.js';
 export { difficultyBitsForHeight, QuizChain } from './quiz-chain.js';
 export { ChainStore } from './store.js';

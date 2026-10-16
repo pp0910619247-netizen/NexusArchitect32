@@ -1,0 +1,1 @@
+Expand-Archive -Path "$env:USERPROFILE\foundry.zip" -DestinationPath "$env:USERPROFILE\foundry" -Force

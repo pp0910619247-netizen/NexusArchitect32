@@ -23,3 +23,8 @@ export function formatNex(wei: bigint): string {
 export function intlLocale(lang: 'en' | 'th'): string {
   return lang === 'th' ? 'th-TH' : 'en-US';
 }
+
+/** Formats a whole-token NEX amount with commas for display. */
+export function formatNexCount(nex: bigint): string {
+  return nex.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}

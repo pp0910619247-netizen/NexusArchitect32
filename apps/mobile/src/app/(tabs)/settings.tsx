@@ -6,6 +6,7 @@ import { LanguageSection } from '@/components/settings/language-section';
 import { VoiceSection } from '@/components/settings/voice-section';
 import { WalletSection } from '@/components/settings/wallet-section';
 import { AccountSection } from '@/components/settings/account-section';
+import { GoogleClientIdRow } from '@/components/settings/google-client-id-row';
 import { Spacing } from '@/constants/theme';
 
 export default function SettingsScreen() {
@@ -16,6 +17,7 @@ export default function SettingsScreen() {
       <IdentitySection />
       <VoiceSection />
       <WalletSection />
+      <GoogleClientIdRow />
       <AccountSection />
     </ScrollView>
   );

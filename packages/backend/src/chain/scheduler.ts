@@ -1,7 +1,7 @@
 import { BLOCK_INTERVAL_MS_DEFAULT, BLOCK_JITTER_MS_DEFAULT } from './constants.js';
 
 export interface QuizSchedulerOptions {
-  /** Base interval between block closes (default 60 min). */
+  /** Base interval between block closes (default 60 s). */
   intervalMs?: number;
   /** Random jitter added on top (default ±10 s). */
   jitterMs?: number;
@@ -19,7 +19,7 @@ export interface QuizSchedulerHooks {
 }
 
 /**
- * Mines blocks on a randomized ~60 min cadence with strict sequencing:
+ * Mines blocks on a randomized ~60 s cadence with strict sequencing:
  * the timer only fires when no block is open. If a mine is still running
  * when the next tick would fire, the tick is skipped and rescheduled —
  * the next block simply cannot begin until the previous one is sealed.

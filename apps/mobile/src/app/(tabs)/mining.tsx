@@ -91,6 +91,7 @@ export default function MiningScreen() {
   const feedbackKey = resolveFeedbackKey({
     answerStatus: mining.answerStatus,
     answerError: mining.answerError,
+    lastAnswerCorrect: mining.lastAnswerCorrect,
   });
 
   const question = mining.question;
@@ -122,9 +123,6 @@ export default function MiningScreen() {
           </ThemedText>
         ) : (
           <>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('mining.cadence')}
-            </ThemedText>
             <View style={styles.row}>
               <ThemedText type="small" themeColor="textSecondary">
                 {t('mining.chainHeight')}
@@ -200,7 +198,7 @@ export default function MiningScreen() {
               return (
                 <PressableOption
                   key={`${index}-${option}`}
-                  label={option}
+                  label={`${index + 1}. ${option}`}
                   onPress={() => choose(index)}
                   disabled={!canAnswer}
                   selected={isSelected}
@@ -214,7 +212,10 @@ export default function MiningScreen() {
               <ThemedText type="small">{t(ANSWER_KEYS[mining.answerStatus])}</ThemedText>
             </View>
             {feedbackKey === null ? null : (
-              <ThemedText type="small" themeColor="textSecondary">
+              <ThemedText
+                type="small"
+                themeColor={mining.lastAnswerCorrect === true ? undefined : 'textSecondary'}
+              >
                 {t(feedbackKey)}
               </ThemedText>
             )}

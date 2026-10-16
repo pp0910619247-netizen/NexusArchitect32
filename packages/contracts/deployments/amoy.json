@@ -1,0 +1,75 @@
+{
+  "network": "Polygon Amoy testnet",
+  "chainId": 80002,
+  "note": "Public deployment record — addresses and tx hashes only, generated from packages/contracts/broadcast (no key material).",
+  "deployedAt": "2026-10-12",
+  "deployer": "0xc440a6d5a28eBF685E085ED6716dcFF17e074125",
+  "contracts": [
+    {
+      "name": "NexToken",
+      "address": "0x0892d2157e00924f9cc9ae8b94cc50018d4dc7f7",
+      "deployTx": "0x52dc6f6c02190fcb098bce034420ee029a7f5dff81510c33de0fdad65a9894c5",
+      "block": null
+    },
+    {
+      "name": "ImpactTreasury",
+      "address": "0x0157d3bb64e379a5615b0259513ba7f940698c7a",
+      "deployTx": "0xb1e5439c36d920bb5873e6706b40131e823b58692462255cb4a0fd92f9395f6c",
+      "block": null
+    },
+    {
+      "name": "NexusMining",
+      "address": "0x62dcf14c9a1258b912657de7cacdd50d32769187",
+      "deployTx": "0x23ecb5ad321e2d622aefa9fceb98fa169d0445551bd9765b4ce90991945a5d71",
+      "block": null
+    },
+    {
+      "name": "TeamVesting",
+      "address": "0x614d5f95d7c5facd3cd2e297dcfaac57413fdef3",
+      "deployTx": "0x00ba9488e61fd63f0cffbcc05b46fe6ad55b1568a21429ffc8bf57257b9f0bac",
+      "block": null
+    },
+    {
+      "name": "MilestoneAnchor",
+      "address": "0x91e265e9b34bdc87af96013a17129a7d69948784",
+      "deployTx": "0x70006e4a62f28fe2296217dbbc09fe82f0240a7e222289699e179b3d2f20e809",
+      "block": null
+    },
+    {
+      "name": "QuizQuestionSet",
+      "address": "0x4bbd14c40e009e9dd328d84f3a081eb3575554df",
+      "deployTx": "0xc04a70b5cd9c69fabbfffff77e14b3a2a1f499c354053ee1c05787cc849fb44f",
+      "block": null
+    }
+  ],
+  "setupCalls": [
+    {
+      "script": "Deploy.s.sol",
+      "contract": "NexToken",
+      "function": "grantRole(bytes32,address)",
+      "tx": "0x4e65542e4e2303d7b0e7202a99590d033672b03c35cc195151870e3dfad26711",
+      "block": null
+    },
+    {
+      "script": "Deploy.s.sol",
+      "contract": "NexusMining",
+      "function": "fundTeamVesting(address)",
+      "tx": "0x4d476f291f7b63010ac822895d49b45301325fe6234c767aafd30e1661d1c06d",
+      "block": null
+    },
+    {
+      "script": "DeployQuizQuestionSet.s.sol",
+      "contract": "QuizQuestionSet",
+      "function": "publishSet(uint256,bytes32,string,uint32)",
+      "tx": "0x4f93248c796baf06623cf819b68b06347ab21d254b21729e87b7ce71ad8f2f6c",
+      "block": null
+    },
+    {
+      "script": "DeployQuizQuestionSet.s.sol",
+      "contract": "QuizQuestionSet",
+      "function": "storeItem(uint256,(string,string,string,string[4],string[4],bytes32,bytes32))",
+      "tx": null,
+      "block": null
+    }
+  ]
+}

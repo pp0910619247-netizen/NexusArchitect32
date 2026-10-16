@@ -18,12 +18,10 @@ contract QuizQuestionSetTest is Test {
     /// @dev Real world-v2 opener: id, source hash of the exact bank JSONL line,
     ///      and the answer index that the bank grades as correct.
     string internal constant ITEM_ID = "w2-000001";
-    bytes32 internal constant SOURCE_HASH =
-        0x1a7ae9d69a5ba8dbb081f9dc2d627c93fa8ff09815a65d210b00df69f4ed16c2;
+    bytes32 internal constant SOURCE_HASH = 0x1a7ae9d69a5ba8dbb081f9dc2d627c93fa8ff09815a65d210b00df69f4ed16c2;
     uint8 internal constant ANSWER_INDEX = 1;
     /// @dev sha256 of the bank manifest (off-chain, carried as an opaque digest).
-    bytes32 internal constant BANK_ROOT =
-        0x60cf261f6db02e832a0b1b5d4d805821774292e9513a76e61974a5dc61098dbc;
+    bytes32 internal constant BANK_ROOT = 0x60cf261f6db02e832a0b1b5d4d805821774292e9513a76e61974a5dc61098dbc;
 
     string internal constant PROMPT_TH =
         unicode"4 วิชาพร้อมกัน: เคมี · แพทยศาสตร์และสุขภาพ · เศรษฐศาสตร์ · ปรัชญาและตรรกศาสตร์\n[1] มวลโมลาร์ของคาร์บอนไดออกไซด์ (มก./โมล) / [2] จำนวนวินาทีใน 90 นาที / [3] จำนวนส่วนในล้านที่เท่ากับ 1 เปอร์เซ็นต์ / [4] จำนวนแถวของตารางความจริงที่มี 12 ตัวแปร\nตัวเลือกใดถูกต้องครบทุกรายการ (ตัวเลขทุกตัวต้องตรง)?";
@@ -78,7 +76,11 @@ contract QuizQuestionSetTest is Test {
     }
 
     /// @dev Minimal valid item (tiny text) for boundary/count tests.
-    function _tinyItem(string memory id, bytes32 commit) internal pure returns (QuizQuestionSet.ItemInput memory input) {
+    function _tinyItem(string memory id, bytes32 commit)
+        internal
+        pure
+        returns (QuizQuestionSet.ItemInput memory input)
+    {
         input.itemId = id;
         input.promptTh = "p";
         input.promptEn = "p";

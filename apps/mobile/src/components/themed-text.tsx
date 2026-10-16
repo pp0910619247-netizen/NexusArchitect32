@@ -61,12 +61,10 @@ const styles = StyleSheet.create({
     lineHeight: 30,
     fontSize: 14,
   },
-  /** Primary link: warm ink type plus an underline (links never borrow the gold — it is for buttons). */
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
-    fontWeight: 600,
-    textDecorationLine: 'underline',
+    color: '#3c87f7',
   },
   code: {
     fontFamily: Fonts.mono,
