@@ -103,11 +103,23 @@ time words through `timeWords(lang)`.
 ```bash
 pnpm --filter @nexus/nex32scan typecheck
 pnpm --filter @nexus/nex32scan test
+pnpm --filter @nexus/nex32scan test:coverage   # same suites + enforced threshold
 ```
 
 Covers i18n parity/templates, bigint-safe NEX formatting, the Genesis reward view
 model (incl. the 2,100,000 NEX cap), the status/answer parsers, and the live-read
 paths against a stubbed node (live vs snapshot source, feed ordering, limit).
+
+### Coverage gate
+
+The threshold lives in `vitest.config.ts` and covers the unit-testable layer:
+`src/lib/**` (data-source selection, node payload mapping, sorting, formatting) and
+`src/i18n/**` — measured at **91.2% statements / 82.1% branches** on 2026-10-16.
+
+The App Router pages and React components are deliberately **not** in the gate: they
+need a browser runner (Playwright/axe), which is not wired up yet, so listing them
+would drag the number to ~23% and hide the modules that really are covered. Adding
+that runner and folding the pages into the gate is the next step.
 
 ## Ops
 

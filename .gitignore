@@ -65,6 +65,16 @@ packages/backend/test/.tmp-*/
 .vscode/
 .DS_Store
 
+# ===== one-off local artifacts (must never be committed) =====
+# APK check output (contains a full JS bundle), scraped pages, pid files and
+# the Foundry installer downloads. Kept out of git so `git add -A` stays safe.
+_apkcheck/
+latest.html
+latest.txt
+*.pid
+foundryup.exe
+foundryup.sh
+
 # ===== EAS build receipts pulled down by the CLI =====
 .eas-*.json
 .eas-*.txt

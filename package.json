@@ -7,6 +7,7 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:coverage": "turbo run test:coverage",
     "lint": "eslint \"{apps,packages}/*/{src,test,script}/**/*.{ts,tsx,mjs}\" --no-error-on-unmatched-pattern"
   },
   "devDependencies": {

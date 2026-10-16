@@ -18,8 +18,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run",
-    "dev": "node --enable-source-maps dist/server.js",
+  "test": "vitest run",
+  "test:coverage": "vitest run --coverage",
+  "dev": "node --enable-source-maps dist/server.js",
     "start": "node --enable-source-maps dist/server.js",
     "problem:add": "node dist/cli/problem-add.js",
     "problem:seed": "node dist/cli/problem-seed.js",

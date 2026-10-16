@@ -14,43 +14,32 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    ```
 
 2. คัดลอก `apps/mobile/.env.example` → `apps/mobile/.env` แล้วใส่ URL โหนด (เช่น `EXPO_PUBLIC_QUIZ_CHAIN_URL=http://192.168.1.10:4100`) — ต้องรีสตาร์ต `expo start` หลังแก้ .env
-3. เปิดแอป → แท็บ "ขุด" → กด "เริ่มขุด" → เลือกคำตอบ → โหนดตอบกลับแค่ "บันทึกคำตอบแล้ว" (ข้อความไทย/อังกฤษตามภาษาแอป)
+3. เปิดแอป → แท็บ "ขุด" → กด "เริ่มขุด" → เลือกคำตอบ → โหนดบันทึกคำตอบและตอบกลับว่า **รับแล้ว** เท่านั้น (ข้อความไทย/อังกฤษตามภาษาแอป)
 
-**ระหว่างรอบ โหนดจะไม่บอกว่าถูกหรือผิด** — `POST /api/answer` ตอบกลับเฉพาะ "รับคำตอบแล้ว" เท่านั้น
-เพราะถ้าบอกผลทันที AI จะยิงครบทั้ง 4 ตัวเลือกแล้วรู้เฉลยก่อนถึงเวลา (จงใจปิดช่องโหว่นี้)
-ผลถูก/ผิดเปิดเผยพร้อมบล็อกที่ปิดผนึก → ดูได้จากหน้า explorer ทันทีที่บล็อกปิด
+> **Oracle-closed โดยตั้งใจ (AGENTS.md §4):** โหนดจะไม่บอกว่าคำตอบถูกหรือผิดขณะบล็อกยังเปิดอยู่
+> มิฉะนั้นผู้ขุดยิงครบ 4 ตัวเลือกแล้วรู้คำตอบก่อนเวลาได้ ผลจริงปรากฏเมื่อบล็อกถูกปิดผนึก (ดูที่ Block Explorer
+> หรือ `GET /api/blocks/:height`) สัญญาฝั่งแอปคือ `AnswerOutcome = { ok: true } | { ok: false, kind }`
+> และ `POST /api/answer` ต้องไม่ส่ง verdict กลับมาระหว่างเปิดบล็อก
 
 ไม่ตั้ง `EXPO_PUBLIC_QUIZ_CHAIN_URL` = แท็บขุดแสดงสถานะ "ยังไม่ได้เชื่อมต่อ" แบบตรงไปตรงมา ไม่มีข้อมูลปลอม
 
-รอบบล็อกของเชนคือ **1 ชั่วโมง ± 10 นาที** (ค่าเริ่มต้นของโหนด) แท็บขุดจึงแสดงบรรทัด
-"หนึ่งคำถามต่อชั่วโมง (สุ่มเวลา)" ให้เห็นชัด
-
-**ห้ามแสดงคำตอบเป็นตัวอักษร** (เช่น "ตอบข้อ ค") — ตัวเลือกในแท็บขุดจึงแสดงแต่เนื้อความของตัวเลือก
-โดยไม่มีป้าย A/B/C/D หรือ ก/ข/ค/ง เพราะการบอกเป็นตัวอักษรทำให้คัดลอกคำตอบได้โดยไม่ต้องคิด
-เป้าหมายคือให้ AI/ผู้ขุด "คิดคำตอบเอง" จากโจทย์ และผลถูก/ผิดที่โหนดตอบกลับเป็นแค่การยืนยันเท่านั้น
-
-## ธีมครีม-ทอง (บังคับตามสเปค)
-
-แอพมีธีมเดียว: **พื้นครีมอมเหลือง (`#FAF6EC`) ตัวอักษรอุ่น ๆ ปุ่มหลักสีทองแบรนด์**
-(`src/constants/theme.ts`) ให้ความรู้สึกลื่นตาเหมือนกระดาษครีม ไม่ใช่ขาวจ้า
-
-- `useTheme()` คืน `Colors.light` เสมอ และ `src/app/_layout.tsx` ล็อกการนำทางไว้ที่ `DefaultTheme`
-  ทำให้ไม่ว่าเครื่องตั้ง light หรือ dark ตัวแอพก็หน้าตาเหมือนกัน
-- ปุ่มหลักใช้ `theme.accent` (ทอง `#B45309`) + ป้าย `themeColor="textInverse"`
-  ปุ่มรองพื้นขาวมีขอบ `theme.border` ให้เห็นชัดบนพื้นครีม
-- การ์ดเป็นพื้นขาวขอบครีม (`backgroundElement` + `border`) ตัดกับพื้นหน้าครีม
-- อยากได้ dark mode กลับมาทีหลัง: `Colors.dark` (โทนอุ่นเข้ม) ยังอยู่ครบ
-  แก้แค่ `useTheme()` ให้เลือกตาม `useColorScheme()`
-
-โลโก้แบรนด์ (`assets/images/logo.png` — ปิรามิดทอง) แสดงที่หน้าแรกของแอพ
-และไฟล์เดียวกันนี้ถูกใช้เป็น favicon/หัวเว็บ explorer ด้วย
-
 ## Tests
 
+เทสต์ใช้ **Vitest** (ไม่ใช่ Jest) รันแบบ Node ไม่ต้องมี native runtime:
+
 ```bash
-pnpm --filter @nexus/mobile typecheck
 pnpm --filter @nexus/mobile test
+pnpm --filter @nexus/mobile test:coverage   # รันชุดเดิม + บังคับ threshold
 ```
+
+ขอบเขตที่ gate วัด (`vitest.config.ts`): `src/lib/**` + `src/memory/**` — AI chat/parsers,
+Memory Policy + expiry, retrieval ranking, wallet/EIP-55 validation, quiz-chain client
+(วัดได้ **62.3% statements / 63.6% branches** ณ 2026-10-16)
+
+> ยังไม่ถูก gate: ไฟล์ `.tsx`/hooks (`use-ai-chat`, `use-mining`) และชั้น SQLite (`db.ts`)
+> เพราะต้องใช้ React renderer และ SQLite harness — threshold ปัจจุบันเป็น "ratchet" กันถอยหลัง
+> ตั้งไว้ที่ 58% (ต่ำกว่าค่าที่วัดได้ราว 2 จุด เพื่อให้ผ่านทั้งกรณีที่ไฟล์ memory/AI บางส่วนยังไม่ถูก commit)
+> เป้าหมายถัดไปคือยกขึ้นไปที่ 80% เท่ากับ gate ของ backend/shared/indexer
 
 ## Get started
 
@@ -88,7 +77,7 @@ This command will move the starter code to the **app-example** directory and cre
 ### Other setup steps
 
 - To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
+- Unit testing is already configured with Vitest — see the **Tests** section above
 - Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
 
 ## Learn more

@@ -22,8 +22,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm test
+      # Build first: the question-bank generator runs from dist (below).
       - run: pnpm build
+      # Generate the deterministic bank the acceptance suites validate. It is
+      # gitignored (~100 MB) and takes ~4 s, so CI gets the real bank instead of
+      # silently skipping those tests via describe.skipIf.
+      - name: generate the world-v2 question bank
+        run: pnpm --filter @nexus/backend world2:generate
+      # Runs every suite AND enforces the per-package coverage thresholds.
+      - run: pnpm test:coverage
       - name: i18n parity (shared + explorer)
         run: |
           pnpm --filter @nexus/shared vitest run test/i18n.test.ts
