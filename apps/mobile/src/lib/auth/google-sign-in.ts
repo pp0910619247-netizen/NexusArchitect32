@@ -1,5 +1,6 @@
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
+import * as SecureStore from 'expo-secure-store';
 
 /**
  * Google Sign-In via expo-auth-session (authorization-code + PKCE).
@@ -11,6 +12,8 @@ import * as WebBrowser from 'expo-web-browser';
  */
 
 WebBrowser.maybeCompleteAuthSession();
+
+const GOOGLE_USER_STORAGE_KEY = 'nexus_google_user';
 
 export interface GoogleUserInfo {
   id: string;
@@ -26,7 +29,9 @@ export type GoogleSignInOutcome =
   /** No client ID configured yet (interface-first mode). */
   | { readonly status: 'not_configured' }
   /** Network failure, token exchange failure, or malformed payload. */
-  | { readonly status: 'error' };
+  | { readonly status: 'error' }
+  /** Requires development build (not available in Expo Go). */
+  | { readonly status: 'needs_dev_build' };
 
 const DISCOVERY: AuthSession.DiscoveryDocument = {
   authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
@@ -51,7 +56,10 @@ interface UserinfoPayload {
 
 /** Runs the Google OAuth browser flow and returns a typed outcome. */
 export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
-  const clientId = getGoogleClientId();
+  // Stored Client ID from Settings wins over the build-time env value, so a
+  // key pasted in the app works without rebuilding (see google-client-id.ts).
+  const { resolveGoogleClientId } = await import('./google-client-id');
+  const clientId = (await resolveGoogleClientId()) ?? getGoogleClientId();
   if (clientId === undefined) {
     return { status: 'not_configured' };
   }
@@ -95,8 +103,24 @@ export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
       name: typeof payload.name === 'string' ? payload.name : payload.email,
       ...(typeof payload.picture === 'string' ? { picture: payload.picture } : {}),
     };
+    await SecureStore.setItemAsync(GOOGLE_USER_STORAGE_KEY, JSON.stringify(user));
     return { status: 'success', user };
   } catch {
     return { status: 'error' };
   }
+}
+
+/** Restores the previously signed-in Google user from secure storage. */
+export async function restoreGoogleUser(): Promise<GoogleUserInfo | null> {
+  try {
+    const stored = await SecureStore.getItemAsync(GOOGLE_USER_STORAGE_KEY);
+    return stored ? JSON.parse(stored) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Signs out from Google by clearing stored user data. */
+export async function signOutFromGoogle(): Promise<void> {
+  await SecureStore.deleteItemAsync(GOOGLE_USER_STORAGE_KEY);
 }

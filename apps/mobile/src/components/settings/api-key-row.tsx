@@ -18,6 +18,8 @@ import {
 } from '@/lib/secure-storage';
 import { verifyApiKey } from '@/lib/api-keys';
 import type { ProviderId, VerifyErrorKind } from '@/lib/api-keys';
+import { ModelPicker } from '@/components/settings/model-picker';
+import { loadSelectedModel } from '@/lib/ai/selection-store';
 import { useTranslation } from '@/providers/language-provider';
 
 type VerifyState =
@@ -43,9 +45,11 @@ export function ApiKeyRow({ provider }: { provider: ProviderId }) {
   const [flashKey, setFlashKey] = useState<TranslationKey | null>(null);
   const [verify, setVerify] = useState<VerifyState>({ phase: 'idle' });
   const [stored, setStored] = useState<VerifiedModelsRecord | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
 
   const reload = useCallback(() => {
     void readMaskedApiKey(provider).then(setMasked);
+    void loadSelectedModel(provider).then(setSelected).catch(() => setSelected(null));
     void getVerifiedModels(provider).then((record) => {
       setStored(record);
       if (record !== null) {
@@ -198,6 +202,14 @@ export function ApiKeyRow({ provider }: { provider: ProviderId }) {
         </ThemedText>
       ) : null}
       {renderVerification()}
+      {(verify.phase === 'ok' || stored !== null) ? (
+        <ModelPicker
+          provider={provider}
+          models={verify.phase === 'ok' ? verify.models : (stored?.models ?? [])}
+          selected={selected}
+          onSelected={setSelected}
+        />
+      ) : null}
     </View>
   );
 }
