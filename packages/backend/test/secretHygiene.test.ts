@@ -115,7 +115,7 @@ describe('problem bank secret hygiene (answerPlain / salt must never enter Git)'
     const lines = await gitignoreLines();
     const publicPaths = [
       'packages/backend/problems/1.yaml',
-      'packages/problems/1.yaml',
+      'packages/backend/problems/30.yaml',
       'packages/backend/src/cli/problem-seed.ts',
       'packages/backend/README.md',
       '.env.example',

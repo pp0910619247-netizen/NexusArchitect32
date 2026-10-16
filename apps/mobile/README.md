@@ -41,6 +41,27 @@ Memory Policy + expiry, retrieval ranking, wallet/EIP-55 validation, quiz-chain 
 > ตั้งไว้ที่ 58% (ต่ำกว่าค่าที่วัดได้ราว 2 จุด เพื่อให้ผ่านทั้งกรณีที่ไฟล์ memory/AI บางส่วนยังไม่ถูก commit)
 > เป้าหมายถัดไปคือยกขึ้นไปที่ 80% เท่ากับ gate ของ backend/shared/indexer
 
+## App icons & brand assets
+
+ไอคอนทุกตัวเรนเดอร์จากแหล่งเดียวกับเว็บ explorer — พีระมิดทองบนพื้น navy `#0A0E17`
+ผ่านสคริปต์ deterministic (Node ล้วน ไม่พึ่ง native image tooling):
+
+```bash
+node apps/nex32scan/scripts/generate-brand-assets.mjs
+```
+
+| ไฟล์ | ขนาด | ใช้กับ |
+| --- | --- | --- |
+| `assets/images/icon.png` | 1024 | ไอคอนแอป (iOS / Android / web) |
+| `assets/images/android-icon-foreground.png` | 1024 | Android adaptive foreground (อยู่ใน safe circle) |
+| `assets/images/android-icon-monochrome.png` | 1024 | themed icon (silhouette ขาว) |
+| `assets/images/splash-icon.png` | 1024 | splash (พื้นหลัง navy ตั้งใน `app.json`) |
+| `assets/images/favicon.png` | 96 | favicon ของ web build |
+| `assets/icon.png` | 384 | โลโก้หน้า sign-in (แสดง 96px → 4x) |
+
+`src/lib/app-config-assets.test.ts` กันไฟล์อ้างอิงใน `app.json` หายไป/ซ้ำกัน/กลับมาเป็น
+art ของเทมเพลต Expo ที่ถูกลบแล้ว
+
 ## Get started
 
 1. Install dependencies
