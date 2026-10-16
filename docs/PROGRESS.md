@@ -83,4 +83,9 @@
 
 ## 2026-10-15 — CI workflow (done)
 - `.github/workflows/ci.yml`: gates (install/typecheck/lint/test/build + i18n parity), contracts (`forge test`), secrets (`gitleaks`, full history).
-- Next: coverage ≥80% measurement, Lighthouse CI, Slither/fuzz in CI.
+
+## 2026-10-16 — Coverage ≥80% + forge tests (done)
+- `forge test`: 43 pass (MilestoneAnchor 11, QuizQuestionSet 18, Contracts 14).
+- Coverage providers (`@vitest/coverage-v8`, reason: DoD measurement): shared 96.5%/81.3% lines/branches, indexer 93.3%/88.2% (new `test/coverage.test.ts`, 5 tests — no threshold gaming), forge `pipeline.ts` 100%.
+- Flake fix: explicit 30 s timeouts on the two FS+scrypt backend tests (pass solo, starved under full parallel load; assertions untouched).
+- Gates: typecheck 7/7, lint clean, test 7/7 (backend 195, mobile 148, shared 52, nex32scan 59, indexer 8 + forge 43). Next: Lighthouse/axe on served build.

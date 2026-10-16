@@ -18,7 +18,7 @@ import { QuizChain } from '../src/chain/quiz-chain.js';
  * with the sealed block (`GET /api/blocks/:height`).
  */
 describe('answer oracle closes until the block seals', () => {
-  it('hides correctness in the POST response and in every public counter', async () => {
+  it('hides correctness in the POST response and in every public counter', { timeout: 30000 }, async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'answer-oracle-'));
     try {
       const admin = new AdminConsole({ password: 'pw', dataDir: dir });

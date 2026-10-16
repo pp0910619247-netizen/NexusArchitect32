@@ -19,7 +19,7 @@ async function fixture(): Promise<{ bank: ProblemBank; input: ProblemInput; root
 afterEach(async () => { await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))); vi.restoreAllMocks(); });
 
 describe('answer commitment', () => {
-  it('always equals sha256(answerPlain + salt)', async () => {
+  it('always equals sha256(answerPlain + salt)', { timeout: 30000 }, async () => {
     const { bank, input, root } = await fixture();
     const publicData = await bank.getPublic(7);
     const privateData = await bank.getPrivate(7);
