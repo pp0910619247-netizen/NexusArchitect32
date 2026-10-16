@@ -198,3 +198,34 @@ describe('anchor input validation', () => {
     await expect(client.anchorMilestone(milestone({ blockHeight: 0 }))).rejects.toThrow('ANCHOR_BAD_HEIGHT');
   });
 });
+
+describe('RPC chain-id guard (B4)', () => {
+  it('refuses to send or read when the RPC reports a non-Amoy chain', async () => {
+    const client = createMilestoneAnchor({
+      contractAddress: '0x1111111111111111111111111111111111111111',
+      privateKey: `0x${'11'.repeat(32)}`,
+      clients: {
+        publicClient: { getChainId: async () => 137 } as never,
+        walletClient: {
+          chain: { id: 80_002, name: 't', nativeCurrency: { name: 'x', symbol: 'x', decimals: 18 }, rpcUrls: { default: { http: ['http://127.0.0.1:1'] } } },
+        } as never,
+        account: { address: '0x1111111111111111111111111111111111111111' } as never,
+      },
+    });
+    await expect(client.anchorMilestone(milestone())).rejects.toThrow('ANCHOR_CHAIN_ID_MISMATCH:137');
+    await expect(client.isAnchored(1_000)).rejects.toThrow('ANCHOR_CHAIN_ID_MISMATCH:137');
+  });
+
+  it('rejects a non-Amoy chain descriptor before building clients', () => {
+    expect(() => createMilestoneAnchor({
+      contractAddress: '0x1111111111111111111111111111111111111111',
+      privateKey: `0x${'11'.repeat(32)}`,
+      chain: {
+        id: 137,
+        name: 'polygon',
+        nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+        rpcUrls: { default: { http: ['https://rpc-amoy.polygon.technology'] } },
+      },
+    })).toThrow('ANCHOR_CHAIN_MISMATCH');
+  });
+});

@@ -33,9 +33,13 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
     uint256 public constant BPS = 10_000;
     uint256 public constant IMPACT_BPS = 1_000;
     uint256 public constant WINNER_BPS = 4_000;
+    uint256 public constant AMOY_CHAIN_ID = 80_002;
     INexMintable public immutable mintable;
     IERC20 public immutable paymentToken;
     address public immutable treasury;
+
+    /// @notice Chain id this deployment is bound to (immutably Amoy); TESTNET ONLY.
+    uint256 public immutable chainIdBound;
 
     struct Problem {
         bytes32 answerCommitHash;
@@ -57,6 +61,9 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
     uint256 public totalMiningMinted;
 
     constructor(address initialOwner, address tokenAddress, address treasuryAddress) Ownable(initialOwner) {
+        if (tokenAddress == address(0) || treasuryAddress == address(0)) revert InvalidAddress();
+        chainIdBound = block.chainid;
+        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
         mintable = INexMintable(tokenAddress);
         paymentToken = IERC20(tokenAddress);
         treasury = treasuryAddress;
@@ -83,6 +90,7 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
     /// @notice Stores the problem commitment for an upcoming block. `answerCommitHash`
     ///         must be `commitFor(height, answerPlain, salt)` computed off-chain.
     function commitProblem(uint256 height, bytes32 answerCommitHash) external onlyOwner whenNotPaused {
+        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
         if (height < GENESIS_START || height > GENESIS_END || answerCommitHash == bytes32(0)) revert InvalidProblem();
         Problem storage problem = problems[height];
         if (problem.committed) revert AlreadyCommitted();
@@ -96,6 +104,7 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
     ///      The contract cannot verify it before close by design — verification
     ///      happens on reveal, and the binding stops copied submissions cold.
     function submitAnswer(uint256 height, bytes32 minerCommit) external whenNotPaused {
+        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
         Problem storage problem = problems[height];
         if (!problem.committed || problem.closed) revert ProblemUnavailable();
         if (minerCommit == bytes32(0)) revert AnswerMismatch();
@@ -107,6 +116,7 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
 
     /// @notice Funds the fixed team allocation once, without consuming the Genesis mining cap.
     function fundTeamVesting(address vesting) external onlyOwner nonReentrant {
+        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
         if (vesting == address(0)) revert InvalidDistribution();
         if (teamVestingFunded) revert AlreadyFunded();
         teamVestingFunded = true;
@@ -126,6 +136,7 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
         uint256[] calldata weights,
         bytes32[] calldata minerSalts
     ) external onlyOwner nonReentrant whenNotPaused {
+        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
         Problem storage problem = problems[height];
         if (!problem.committed || problem.closed || salt == bytes32(0) || winner == address(0)) revert InvalidClose();
         if (miners.length == 0 || miners.length != weights.length || miners.length != minerSalts.length) {
@@ -221,4 +232,6 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
     error InvalidBlock();
     error AlreadyFunded();
     error GenesisCapExceeded();
+    error ChainMismatch();
+    error InvalidAddress();
 }

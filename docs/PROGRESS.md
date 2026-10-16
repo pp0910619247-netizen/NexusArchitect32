@@ -109,3 +109,10 @@
 - Force-pushed to https://github.com/pp0910619247-netizen/nex32scan main (9b393dd); verified via API: repo root has apps/nex32scan + packages/indexer + packages/shared only. Old monorepo state kept locally as tag ns-monorepo-backup-20261016.
 - Cleaned apps/mobile/.env: removed the copy-pasted backend block (was carrying DEPLOYER_PRIVATE_KEY inside the mobile app env). Key now lives only in packages/backend/.env (git-ignored); mobile .env holds only EXPO_PUBLIC_* values.
 - Servers live: quiz node :4100 (healthy), explorer :3000, Expo web :8081.
+
+## 2026-10-16 — P1 audit fixes B3/B4/B5/B8 (done)
+- B3 chain guards: NexToken / NexusMining / ImpactTreasury / TeamVesting bind AMOY_CHAIN_ID (80002) immutably (chainIdBound); constructor + every write path revert ChainMismatch on any other chain (mirrors MilestoneAnchor/QuizQuestionSet pattern).
+- B4 backend anchor: every send/read asserts the RPC answers chain id 80002 (ANCHOR_CHAIN_ID_MISMATCH:<id>); non-Amoy chain descriptor rejected before building clients (ANCHOR_CHAIN_MISMATCH); URL regex kept only as a fast pre-filter.
+- B5: ImpactTreasury.vote() emits VoteCast(id, voter, support, forVotes, againstVotes).
+- B8: zero-address InvalidAddress guards on NexusMining(token, treasury), ImpactTreasury(token), TeamVesting(token, team).
+- Gates: forge 48 pass (+3), backend 266 pass (+2), full suite 566 pass (indexer 8 / shared 52 / mobile 162 / nex32scan 78 / backend 266), typecheck 7/7, lint clean.

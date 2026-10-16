@@ -9,12 +9,19 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @title Releases the fixed 20% team allocation in 13 equal quarterly installments.
+/// @dev TESTNET ONLY: constructor and {release} refuse any chain but Polygon
+///      Amoy (80002).
 contract TeamVesting is Ownable2Step, Pausable, ReentrancyGuard {
     using SafeERC20 for IERC20;
     uint256 public constant ALLOCATION = 4_200_000 ether;
     uint256 public constant INTERVAL = 90 days;
+    uint256 public constant AMOY_CHAIN_ID = 80_002;
     IERC20 public immutable token;
     address public immutable beneficiary;
+
+    /// @notice Chain id this vesting is bound to (immutably Amoy).
+    uint256 public immutable chainIdBound;
+
     uint256 public startTime;
     uint256 public released;
 
@@ -24,7 +31,9 @@ contract TeamVesting is Ownable2Step, Pausable, ReentrancyGuard {
     }
 
     constructor(address initialOwner, address tokenAddress, address teamAddress, uint256 start) Ownable(initialOwner) {
-        if (teamAddress == address(0)) revert InvalidAddress();
+        if (teamAddress == address(0) || tokenAddress == address(0)) revert InvalidAddress();
+        chainIdBound = block.chainid;
+        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
         token = IERC20(tokenAddress);
         beneficiary = teamAddress;
         startTime = start;
@@ -45,6 +54,7 @@ contract TeamVesting is Ownable2Step, Pausable, ReentrancyGuard {
     }
 
     function release() external onlyBeneficiary nonReentrant whenNotPaused {
+        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
         uint256 amount = releasable();
         if (amount == 0) revert NothingToRelease();
         released += amount;
@@ -63,4 +73,5 @@ contract TeamVesting is Ownable2Step, Pausable, ReentrancyGuard {
     error InvalidAddress();
     error NotBeneficiary();
     error NothingToRelease();
+    error ChainMismatch();
 }

@@ -63,6 +63,7 @@ contract ContractsTest is Test {
     ImpactTreasury treasury;
 
     function setUp() public {
+        vm.chainId(80_002);
         token = new NexToken(owner);
         treasury = new ImpactTreasury(owner, address(token));
         mining = new NexusMining(owner, address(token), address(treasury));
@@ -212,6 +213,40 @@ contract ContractsTest is Test {
         vm.prank(alice);
         token.transfer(bob, 1 ether);
         assertEq(token.balanceOf(bob), 1 ether);
+    }
+
+    function testContractsRefuseNonAmoyDeployment() public {
+        vm.chainId(1);
+        vm.expectRevert(NexToken.ChainMismatch.selector);
+        new NexToken(owner);
+        vm.expectRevert(NexusMining.ChainMismatch.selector);
+        new NexusMining(owner, address(token), address(treasury));
+        vm.expectRevert(ImpactTreasury.ChainMismatch.selector);
+        new ImpactTreasury(owner, address(token));
+        vm.expectRevert(TeamVesting.ChainMismatch.selector);
+        new TeamVesting(owner, address(token), bob, block.timestamp);
+        vm.chainId(80_002);
+    }
+
+    function testZeroAddressConstructorsRevert() public {
+        vm.expectRevert(NexusMining.InvalidAddress.selector);
+        new NexusMining(owner, address(0), address(treasury));
+        vm.expectRevert(NexusMining.InvalidAddress.selector);
+        new NexusMining(owner, address(token), address(0));
+        vm.expectRevert(ImpactTreasury.InvalidAddress.selector);
+        new ImpactTreasury(owner, address(0));
+        vm.expectRevert(TeamVesting.InvalidAddress.selector);
+        new TeamVesting(owner, address(0), bob, block.timestamp);
+        vm.expectRevert(TeamVesting.InvalidAddress.selector);
+        new TeamVesting(owner, address(token), address(0), block.timestamp);
+    }
+
+    function testVoteEmitsEvent() public {
+        uint256 id = treasury.createProposal(alice, 100 ether);
+        vm.expectEmit(true, true, false, true, address(treasury));
+        emit ImpactTreasury.VoteCast(id, alice, true, 1, 0);
+        vm.prank(alice);
+        treasury.vote(id, true);
     }
 
     function testTreasuryRoundAndVesting() public {

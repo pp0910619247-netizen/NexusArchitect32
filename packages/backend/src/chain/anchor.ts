@@ -65,6 +65,18 @@ function assertHexBytes32(value: string, name: string): `0x${string}` {
   return value as `0x${string}`;
 }
 
+/**
+ * Reads the chain id from the RPC itself and refuses anything but Amoy. The
+ * URL regex below is only a fast pre-filter: a proxy or custom RPC host could
+ * bypass it, so every send/read asserts the network answers as 80002.
+ */
+async function assertAmoyChain(publicClient: PublicClient): Promise<void> {
+  const remoteChainId = await publicClient.getChainId();
+  if (remoteChainId !== AMOY_CHAIN_ID) {
+    throw new Error(`ANCHOR_CHAIN_ID_MISMATCH:${remoteChainId}`);
+  }
+}
+
 function createClients(options: MilestoneAnchorOptions): AnchorClients {
   const rpcUrl = options.rpcUrl ?? 'https://rpc-amoy.polygon.technology';
   if (/polygon-mainnet|mainnet\.polygon/i.test(rpcUrl)) {
@@ -76,6 +88,9 @@ function createClients(options: MilestoneAnchorOptions): AnchorClients {
   }
   const account = privateKeyToAccount(privateKey as `0x${string}`);
   const chain = options.chain ?? polygonAmoy;
+  if (chain.id !== AMOY_CHAIN_ID) {
+    throw new Error('ANCHOR_CHAIN_MISMATCH');
+  }
   const publicClient = createPublicClient({ chain, transport: http(rpcUrl) });
   const walletClient = createWalletClient({ chain, transport: http(rpcUrl), account });
   return { publicClient, walletClient, account };
@@ -123,6 +138,7 @@ export function createMilestoneAnchor(options: MilestoneAnchorOptions = {}): Mil
       if (!/^\d+$/.test(input.totalCumulativeWork)) {
         throw new Error('ANCHOR_BAD_CUMULATIVE_WORK');
       }
+      await assertAmoyChain(clients.publicClient);
       const hash = await clients.walletClient.writeContract({
         address: anchorAddress,
         abi: MILESTONE_ANCHOR_ABI,
@@ -148,6 +164,7 @@ export function createMilestoneAnchor(options: MilestoneAnchorOptions = {}): Mil
       };
     },
     async isAnchored(blockHeight: number): Promise<boolean> {
+      await assertAmoyChain(clients.publicClient);
       const anchored = (await clients.publicClient.readContract({
         address: anchorAddress,
         abi: MILESTONE_ANCHOR_ABI,
