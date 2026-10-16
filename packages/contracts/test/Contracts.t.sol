@@ -3,6 +3,7 @@ pragma solidity 0.8.24;
 
 import {Test} from "forge-std/Test.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {NexToken} from "../src/NexToken.sol";
 import {NexusMining} from "../src/NexusMining.sol";
 import {ImpactTreasury} from "../src/ImpactTreasury.sol";
@@ -84,24 +85,33 @@ contract ContractsTest is Test {
     }
 
     function testCommitSubmitAndClose() public {
+        bytes32 salt = keccak256("salt");
+        bytes32 aliceSalt = keccak256("alice-salt");
+        bytes32 bobSalt = keccak256("bob-salt");
+        bytes32 problemCommit = mining.commitFor(1, "correct", salt);
+        bytes32 aliceCommit = mining.minerCommitFor(1, alice, "correct", aliceSalt);
+        bytes32 bobCommit = mining.minerCommitFor(1, bob, "correct", bobSalt);
         vm.prank(owner);
-        mining.commitProblem(1, answer);
+        mining.commitProblem(1, problemCommit);
         vm.prank(alice);
-        mining.submitAnswer(1, answer);
+        mining.submitAnswer(1, aliceCommit);
         vm.prank(bob);
-        mining.submitAnswer(1, answer);
+        mining.submitAnswer(1, bobCommit);
         address[] memory miners = new address[](2);
         uint256[] memory weights = new uint256[](2);
+        bytes32[] memory minerSalts = new bytes32[](2);
         miners[0] = alice;
         miners[1] = bob;
         weights[0] = 1;
         weights[1] = 2;
+        minerSalts[0] = aliceSalt;
+        minerSalts[1] = bobSalt;
         vm.prank(owner);
-        mining.closeBlock(1, keccak256("salt"), alice, miners, weights);
-        (,, bool closed, bytes32 revealed, bytes32 salt) = mining.problems(1);
+        mining.closeBlock(1, "correct", salt, alice, miners, weights, minerSalts);
+        (,, bool closed, bytes32 revealed, bytes32 storedSalt) = mining.problems(1);
         assertTrue(closed);
-        assertEq(revealed, answer);
-        assertEq(salt, keccak256("salt"));
+        assertEq(revealed, mining.commitFor(1, "correct", salt));
+        assertEq(storedSalt, salt);
         assertEq(token.totalSupply(), 1051 ether);
         assertEq(token.balanceOf(address(treasury)), 105.1 ether);
         assertEq(token.balanceOf(alice), 567.54 ether);
@@ -109,25 +119,99 @@ contract ContractsTest is Test {
     }
 
     function testRejectsBadAnswerDuplicateAndClose() public {
+        bytes32 salt = keccak256("salt2");
+        bytes32 aliceSalt = keccak256("alice-salt2");
+        bytes32 problemCommit = mining.commitFor(2, "correct", salt);
+        bytes32 aliceCommit = mining.minerCommitFor(2, alice, "correct", aliceSalt);
         vm.prank(owner);
-        mining.commitProblem(2, answer);
-        vm.expectRevert(NexusMining.AnswerMismatch.selector);
+        mining.commitProblem(2, problemCommit);
         vm.prank(alice);
-        mining.submitAnswer(2, keccak256("wrong"));
-        vm.prank(alice);
-        mining.submitAnswer(2, answer);
+        mining.submitAnswer(2, aliceCommit);
         vm.expectRevert(NexusMining.AlreadySubmitted.selector);
         vm.prank(alice);
-        mining.submitAnswer(2, answer);
+        mining.submitAnswer(2, aliceCommit);
         address[] memory miners = new address[](1);
         uint256[] memory weights = new uint256[](1);
+        bytes32[] memory minerSalts = new bytes32[](1);
         miners[0] = alice;
         weights[0] = 1;
+        minerSalts[0] = aliceSalt;
+        // Wrong reveal salt cannot reproduce the committed problem hash.
+        vm.expectRevert(NexusMining.AnswerMismatch.selector);
         vm.prank(owner);
-        mining.closeBlock(2, keccak256("salt"), alice, miners, weights);
+        mining.closeBlock(2, "correct", keccak256("wrong-salt"), alice, miners, weights, minerSalts);
+        // Wrong plaintext cannot reproduce the committed problem hash either.
+        vm.expectRevert(NexusMining.AnswerMismatch.selector);
+        vm.prank(owner);
+        mining.closeBlock(2, "wrong", salt, alice, miners, weights, minerSalts);
+        // Wrong miner salt fails the per-miner reveal check.
+        bytes32[] memory badSalts = new bytes32[](1);
+        badSalts[0] = keccak256("not-alice-salt");
+        vm.expectRevert(NexusMining.InvalidDistribution.selector);
+        vm.prank(owner);
+        mining.closeBlock(2, "correct", salt, alice, miners, weights, badSalts);
+        // A miner who never submitted cannot be paid.
+        address[] memory unsubmitted = new address[](1);
+        unsubmitted[0] = bob;
+        vm.expectRevert(NexusMining.InvalidDistribution.selector);
+        vm.prank(owner);
+        mining.closeBlock(2, "correct", salt, bob, unsubmitted, weights, minerSalts);
+        // The winner must be one of the verified miners.
+        vm.expectRevert(NexusMining.WinnerHasNoCorrectAnswer.selector);
+        vm.prank(owner);
+        mining.closeBlock(2, "correct", salt, bob, miners, weights, minerSalts);
+        vm.prank(owner);
+        mining.closeBlock(2, "correct", salt, alice, miners, weights, minerSalts);
         vm.expectRevert(NexusMining.InvalidClose.selector);
         vm.prank(owner);
-        mining.closeBlock(2, keccak256("salt2"), alice, miners, weights);
+        mining.closeBlock(2, "correct", salt, alice, miners, weights, minerSalts);
+    }
+
+    function testFrontRunByCopyingSubmissionIsUseless() public {
+        bytes32 salt = keccak256("salt3");
+        bytes32 aliceSalt = keccak256("alice-salt3");
+        bytes32 problemCommit = mining.commitFor(3, "correct", salt);
+        vm.prank(owner);
+        mining.commitProblem(3, problemCommit);
+        bytes32 aliceCommit = mining.minerCommitFor(3, alice, "correct", aliceSalt);
+        vm.prank(alice);
+        mining.submitAnswer(3, aliceCommit);
+        // Bob copies alice's exact commitment — binding to msg.sender makes the
+        // copy worthless: on reveal it can never re-derive under bob's address.
+        vm.prank(bob);
+        mining.submitAnswer(3, aliceCommit);
+        address[] memory miners = new address[](1);
+        uint256[] memory weights = new uint256[](1);
+        bytes32[] memory minerSalts = new bytes32[](1);
+        miners[0] = bob;
+        weights[0] = 1;
+        minerSalts[0] = aliceSalt;
+        vm.expectRevert(NexusMining.InvalidDistribution.selector);
+        vm.prank(owner);
+        mining.closeBlock(3, "correct", salt, bob, miners, weights, minerSalts);
+        // Bob cannot fabricate a commitment of his own without knowing the answer.
+        minerSalts[0] = keccak256("bob-salt3");
+        vm.expectRevert(NexusMining.InvalidDistribution.selector);
+        vm.prank(owner);
+        mining.closeBlock(3, "correct", salt, bob, miners, weights, minerSalts);
+    }
+
+    function testPauseBlocksTransfers() public {
+        bytes32 minterRole = token.MINTER_ROLE();
+        vm.prank(owner);
+        token.grantRole(minterRole, owner);
+        vm.prank(owner);
+        token.mint(alice, 10 ether);
+        vm.prank(owner);
+        token.pause();
+        vm.expectRevert(abi.encodeWithSelector(Pausable.EnforcedPause.selector));
+        vm.prank(alice);
+        token.transfer(bob, 1 ether);
+        vm.prank(owner);
+        token.unpause();
+        vm.prank(alice);
+        token.transfer(bob, 1 ether);
+        assertEq(token.balanceOf(bob), 1 ether);
     }
 
     function testTreasuryRoundAndVesting() public {
@@ -226,20 +310,26 @@ contract ContractsTest is Test {
         ReentrantToken malicious = new ReentrantToken();
         ImpactTreasury maliciousTreasury = new ImpactTreasury(owner, address(malicious));
         NexusMining maliciousMining = new NexusMining(owner, address(malicious), address(maliciousTreasury));
-        bytes32 commitment = keccak256("safe");
+        bytes32 salt = keccak256("salt");
+        bytes32 aliceSalt = keccak256("alice-salt");
+        bytes32 problemCommit = maliciousMining.commitFor(1, "safe", salt);
+        bytes32 aliceCommit = maliciousMining.minerCommitFor(1, alice, "safe", aliceSalt);
         vm.prank(owner);
-        maliciousMining.commitProblem(1, commitment);
+        maliciousMining.commitProblem(1, problemCommit);
         vm.prank(alice);
-        maliciousMining.submitAnswer(1, commitment);
+        maliciousMining.submitAnswer(1, aliceCommit);
         address[] memory miners = new address[](1);
         uint256[] memory weights = new uint256[](1);
+        bytes32[] memory minerSalts = new bytes32[](1);
         miners[0] = alice;
         weights[0] = 1;
-        bytes memory callData = abi.encodeCall(NexusMining.closeBlock, (1, keccak256("salt"), alice, miners, weights));
+        minerSalts[0] = aliceSalt;
+        bytes memory callData =
+            abi.encodeCall(NexusMining.closeBlock, (1, "safe", salt, alice, miners, weights, minerSalts));
         malicious.arm(address(maliciousMining), callData);
         vm.expectRevert("reentry blocked");
         vm.prank(owner);
-        maliciousMining.closeBlock(1, keccak256("salt"), alice, miners, weights);
+        maliciousMining.closeBlock(1, "safe", salt, alice, miners, weights, minerSalts);
     }
 
     function testTreasuryEdgeCasesAndPause() public {

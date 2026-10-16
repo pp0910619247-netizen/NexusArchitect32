@@ -13,6 +13,16 @@ interface INexMintable {
 }
 
 /// @title Commit/reveal miner coordination and Genesis Era rewards.
+/// @dev Anti-front-running contract:
+///      - the owner stores `keccak256(abi.encode(height, answerPlain, salt))` as
+///        the problem commitment; the secret salt keeps the answer hidden,
+///      - miners commit `keccak256(abi.encode(height, msg.sender, answerPlain,
+///        minerSalt))` — seeded with their own secret salt, so neither the
+///        answer nor the commitment can be copied, brute-forced, or replayed
+///        across heights, and
+///      - {closeBlock} reveals the plaintext + salt and re-derives every
+///        commitment on-chain, so nobody — including the owner — can pick a
+///        winner who never committed to the correct answer.
 contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
     using SafeERC20 for IERC20;
     uint256 public constant GENESIS_START = 1;
@@ -52,6 +62,26 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
         treasury = treasuryAddress;
     }
 
+    /// @notice Canonical problem commitment: keccak256(abi.encode(height, answerPlain, salt)).
+    /// @dev Public and pure so any observer can verify the reveal. Never commit
+    ///      a raw answer hash without the salt — the salt is what hides the answer.
+    function commitFor(uint256 height, string memory answerPlain, bytes32 salt) public pure returns (bytes32) {
+        return keccak256(abi.encode(height, answerPlain, salt));
+    }
+
+    /// @notice Canonical miner commitment: keccak256(abi.encode(height, miner, answerPlain, minerSalt)).
+    /// @dev `minerSalt` is chosen by the miner and stays secret until close; it
+    ///      stops observers from brute-forcing the answer out of a submission.
+    function minerCommitFor(uint256 height, address miner, string memory answerPlain, bytes32 minerSalt)
+        public
+        pure
+        returns (bytes32)
+    {
+        return keccak256(abi.encode(height, miner, answerPlain, minerSalt));
+    }
+
+    /// @notice Stores the problem commitment for an upcoming block. `answerCommitHash`
+    ///         must be `commitFor(height, answerPlain, salt)` computed off-chain.
     function commitProblem(uint256 height, bytes32 answerCommitHash) external onlyOwner whenNotPaused {
         if (height < GENESIS_START || height > GENESIS_END || answerCommitHash == bytes32(0)) revert InvalidProblem();
         Problem storage problem = problems[height];
@@ -61,14 +91,18 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
         emit ProblemCommitted(height, answerCommitHash);
     }
 
-    function submitAnswer(uint256 height, bytes32 answerHash) external whenNotPaused {
+    /// @notice Commits a hidden solution to the open problem.
+    /// @dev Submit `minerCommitFor(height, msg.sender, answerPlain, minerSalt)`.
+    ///      The contract cannot verify it before close by design — verification
+    ///      happens on reveal, and the binding stops copied submissions cold.
+    function submitAnswer(uint256 height, bytes32 minerCommit) external whenNotPaused {
         Problem storage problem = problems[height];
         if (!problem.committed || problem.closed) revert ProblemUnavailable();
-        if (answerHash != problem.answerCommitHash || answerHash == bytes32(0)) revert AnswerMismatch();
+        if (minerCommit == bytes32(0)) revert AnswerMismatch();
         if (answers[height][msg.sender] != bytes32(0)) revert AlreadySubmitted();
-        answers[height][msg.sender] = answerHash;
+        answers[height][msg.sender] = minerCommit;
         answerTimestamps[height][msg.sender] = uint64(block.timestamp);
-        emit AnswerSubmitted(height, msg.sender, answerHash, uint64(block.timestamp));
+        emit AnswerSubmitted(height, msg.sender, minerCommit, uint64(block.timestamp));
     }
 
     /// @notice Funds the fixed team allocation once, without consuming the Genesis mining cap.
@@ -79,29 +113,42 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
         mintable.mint(vesting, 4_200_000 ether);
     }
 
+    /// @notice Reveals the answer and pays the winner + miners.
+    /// @dev Re-derives the problem commitment and every listed miner commitment
+    ///      (including the winner's) from the revealed plaintext and salts.
+    ///      Any mismatch reverts, so rewards can only go to provable solvers.
     function closeBlock(
         uint256 height,
+        string calldata answerPlain,
         bytes32 salt,
         address winner,
         address[] calldata miners,
-        uint256[] calldata weights
+        uint256[] calldata weights,
+        bytes32[] calldata minerSalts
     ) external onlyOwner nonReentrant whenNotPaused {
         Problem storage problem = problems[height];
         if (!problem.committed || problem.closed || salt == bytes32(0) || winner == address(0)) revert InvalidClose();
-        if (miners.length == 0 || miners.length != weights.length) revert InvalidDistribution();
-        if (answers[height][winner] != problem.answerCommitHash) revert WinnerHasNoCorrectAnswer();
+        if (miners.length == 0 || miners.length != weights.length || miners.length != minerSalts.length) {
+            revert InvalidDistribution();
+        }
+        if (commitFor(height, answerPlain, salt) != problem.answerCommitHash) revert AnswerMismatch();
         uint256 totalWeight;
+        bool winnerVerified;
         for (uint256 i; i < miners.length; ++i) {
             address miner = miners[i];
-            if (miner == address(0) || weights[i] == 0 || answers[height][miner] != problem.answerCommitHash) {
+            if (miner == address(0) || weights[i] == 0) revert InvalidDistribution();
+            bytes32 submitted = answers[height][miner];
+            if (submitted == bytes32(0) || submitted != minerCommitFor(height, miner, answerPlain, minerSalts[i])) {
                 revert InvalidDistribution();
             }
             for (uint256 j; j < i; ++j) {
                 if (miners[j] == miner) revert DuplicateMiner();
             }
+            if (miner == winner) winnerVerified = true;
             totalWeight += weights[i];
         }
         if (totalWeight == 0) revert InvalidDistribution();
+        if (!winnerVerified) revert WinnerHasNoCorrectAnswer();
         uint256 reward = blockReward(height);
         RewardSplit memory split = _splitReward(reward);
         problem.closed = true;
@@ -114,7 +161,7 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
         uint256 impactAmount = split.impactFirst + (split.minersPool - distributed);
         paymentToken.safeTransfer(treasury, impactAmount);
         paymentToken.safeTransfer(winner, split.winnerAmount);
-        emit AnswerRevealed(height, problem.answerHash, salt);
+        emit AnswerRevealed(height, answerPlain, salt);
         emit BlockClosed(height, winner, split.winnerAmount, split.minersPool, impactAmount);
     }
 
@@ -157,8 +204,8 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
         _unpause();
     }
     event ProblemCommitted(uint256 indexed height, bytes32 answerCommitHash);
-    event AnswerSubmitted(uint256 indexed height, address indexed miner, bytes32 answerHash, uint64 timestamp);
-    event AnswerRevealed(uint256 indexed height, bytes32 answerHash, bytes32 salt);
+    event AnswerSubmitted(uint256 indexed height, address indexed miner, bytes32 minerCommit, uint64 timestamp);
+    event AnswerRevealed(uint256 indexed height, string answerPlain, bytes32 salt);
     event BlockClosed(
         uint256 indexed height, address indexed winner, uint256 winnerAmount, uint256 minersTotal, uint256 impactAmount
     );
@@ -175,4 +222,3 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
     error AlreadyFunded();
     error GenesisCapExceeded();
 }
-

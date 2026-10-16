@@ -3,14 +3,17 @@ pragma solidity 0.8.24;
 
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {ERC20Capped} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Capped.sol";
+import {ERC20Pausable} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Pausable.sol";
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @title NEX token with mining-only inflation
-contract NexToken is ERC20Capped, AccessControl, Ownable2Step, Pausable, ReentrancyGuard {
+/// @dev `pause()` freezes every transfer, mint and burn: `_update` enforces
+///      `whenNotPaused` through {ERC20Pausable}, so the kill switch actually
+///      stops token movement instead of being a no-op.
+contract NexToken is ERC20Capped, AccessControl, Ownable2Step, ERC20Pausable, ReentrancyGuard {
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
     uint256 public constant CAP = 21_000_000 ether;
 
@@ -37,6 +40,15 @@ contract NexToken is ERC20Capped, AccessControl, Ownable2Step, Pausable, Reentra
     /// @notice Resumes all token transfers and minting.
     function unpause() external onlyOwner {
         _unpause();
+    }
+
+    /// @dev Wires the pausable kill switch and the cap into the single
+    ///      transfer/mint/burn hook (OZ v5 pattern).
+    function _update(address from, address to, uint256 value)
+        internal
+        override(ERC20Capped, ERC20Pausable)
+    {
+        super._update(from, to, value);
     }
 
     error InvalidReceiver();

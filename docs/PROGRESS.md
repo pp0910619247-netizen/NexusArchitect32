@@ -96,3 +96,9 @@
 - Honesty: QUANT has no world-v1 coverage  empty bank mapping, shortfall reported instead of filler (generator stage queued).
 - Private separation: public YAML = statement + commit hash only; verdict + salt in `private/problems/`; `private/explanations.json` (0600) carries per-item reasoning for the reveal screen. Packs live in git-ignored `packages/.forge-packs/` (rebuild from seed).
 - Gates: backend typecheck + lint clean, `forgeRandomizer.test.ts` 10 pass, full backend suite 205 pass.
+
+## 2026-10-16 — P0 security fixes B1/B2/B7 (done)
+- B1 NexToken: inherits `ERC20Pausable` + `_update` override — `pause()` now freezes transfers/mints for real; regression test added.
+- B2 NexusMining: real commit-reveal. Problem = `keccak256(abi.encode(height, answerPlain, salt))`; miner = `keccak256(abi.encode(height, msg.sender, answerPlain, minerSalt))`; `closeBlock` reveals plaintext+salt and re-derives problem + every miner commitment on-chain (copied submissions, brute-forced hashes, cross-height replays all fail). New tests: front-run copy + wrong-salt/wrong-plaintext/unsubmitted/winner-not-verified paths.
+- B7 mobile wallet: `resolveConfirmedWallet` (pure) re-validates at confirm2, canonicalizes or flags invalid; input locked while confirming; 5 new tests.
+- Gates: forge 45 pass (was 43), pnpm typecheck 7/7, lint clean, tests 477 pass (backend 205, mobile 153, shared 52, nex32scan 59, indexer 8).

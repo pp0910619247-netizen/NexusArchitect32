@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { getSetting, setSetting } from '@/lib/db';
 import { isValidEip55, normalizeAddress } from '@/lib/eip55';
-import { nextWalletSaveStep } from '@/lib/wallet-flow';
+import { nextWalletSaveStep, resolveConfirmedWallet } from '@/lib/wallet-flow';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/providers/language-provider';
 import type { TranslationKey } from '@nexus/shared';
@@ -62,7 +62,15 @@ export function WalletSection() {
       return;
     }
     if (step === 'confirm2') {
-      persist(draft.trim().length > 0 ? normalizeAddress(draft.trim()) : (current ?? ''));
+      // Re-validate at the final step too: an invalid value must never reach
+      // normalizeAddress (it throws) and must never be persisted.
+      const resolved = resolveConfirmedWallet(draft, current);
+      if (resolved.kind === 'invalid') {
+        setStep('idle');
+        setFlashKey('error.invalidWallet');
+        return;
+      }
+      persist(resolved.canonical);
       return;
     }
     const input = draft.trim();
@@ -107,6 +115,7 @@ export function WalletSection() {
             setStep('idle');
           }
         }}
+        editable={step === 'idle'}
         autoCapitalize="none"
         autoCorrect={false}
         accessibilityLabel={t('settings.wallet')}
