@@ -44,8 +44,10 @@ export interface MilestoneAnchorClient {
   anchorMilestone(input: MilestoneAnchorInput): Promise<AnchorResult>;
   /** Reads whether a height is already anchored (used to skip re-sends). */
   isAnchored(blockHeight: number): Promise<boolean>;
-  /** Anchor wallet address (for display/log; no key material). */
+  /** Deployed MilestoneAnchor contract (for display/log; no key material). */
   readonly anchorAddress: string;
+  /** Signer wallet derived from the private key (pays gas; display only). */
+  readonly walletAddress: string;
   readonly chainId: number;
 }
 
@@ -107,6 +109,7 @@ export function createMilestoneAnchor(options: MilestoneAnchorOptions = {}): Mil
 
   return {
     anchorAddress,
+    walletAddress: clients.account.address,
     get chainId(): number {
       return clients.walletClient.chain?.id ?? AMOY_CHAIN_ID;
     },

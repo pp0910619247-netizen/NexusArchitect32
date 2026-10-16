@@ -36,6 +36,7 @@ function fakeAnchor(overrides: Partial<MilestoneAnchorClient> = {}): MilestoneAn
       failures = times;
     },
     anchorAddress: '0x1111111111111111111111111111111111111111',
+    walletAddress: '0x2222222222222222222222222222222222222222',
     chainId: AMOY_CHAIN_ID,
     async anchorMilestone(input) {
       if (failures > 0) {

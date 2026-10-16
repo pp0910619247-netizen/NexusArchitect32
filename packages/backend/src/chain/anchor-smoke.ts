@@ -38,12 +38,12 @@ if (!/^0x[0-9a-fA-F]{40}$/.test(contractAddress) || !/^0x[0-9a-fA-F]{64}$/.test(
 }
 
 const anchor = createMilestoneAnchor({ contractAddress, privateKey });
-console.log(`[smoke] wallet: ${anchor.anchorAddress} (chainId ${anchor.chainId})`);
+console.log(`[smoke] wallet: ${anchor.walletAddress} (chainId ${anchor.chainId})`);
 
 const { createPublicClient, http } = await import('viem');
 const { polygonAmoy } = await import('viem/chains');
 const publicClient = createPublicClient({ chain: polygonAmoy, transport: http(process.env.AMOY_RPC_URL?.trim() || undefined) });
-const balance = await publicClient.getBalance({ address: anchor.anchorAddress as `0x${string}` });
+const balance = await publicClient.getBalance({ address: anchor.walletAddress as `0x${string}` });
 console.log(`[smoke] balance: ${formatEther(balance)} POL`);
 if (balance === 0n) {
   console.error('กระเป๋าไม่มี gas — ไปรับ Amoy POL จาก faucet ก่อน (เช่น https://faucet.polygon.technology หรือ https://faucets.chainstack.com/amoy-faucet)');

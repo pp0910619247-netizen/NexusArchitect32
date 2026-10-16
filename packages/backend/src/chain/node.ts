@@ -109,7 +109,7 @@ export async function startChainNode(options: ChainNodeOptions = {}): Promise<Ch
         privateKey: envKey,
         rpcUrl: process.env.AMOY_RPC_URL?.trim() || undefined,
       });
-      console.log(`[anchor] enabled — MilestoneAnchor ${envAddress} on Polygon Amoy (wallet ${anchorClient.anchorAddress})`);
+      console.log(`[anchor] enabled — MilestoneAnchor ${envAddress} on Polygon Amoy (wallet ${anchorClient.walletAddress})`);
     } else {
       anchorClient = null;
       console.log('[anchor] disabled — set ANCHOR_CONTRACT_ADDRESS + ANCHOR_PRIVATE_KEY to anchor milestones on Amoy');
