@@ -102,3 +102,10 @@
 - B2 NexusMining: real commit-reveal. Problem = `keccak256(abi.encode(height, answerPlain, salt))`; miner = `keccak256(abi.encode(height, msg.sender, answerPlain, minerSalt))`; `closeBlock` reveals plaintext+salt and re-derives problem + every miner commitment on-chain (copied submissions, brute-forced hashes, cross-height replays all fail). New tests: front-run copy + wrong-salt/wrong-plaintext/unsubmitted/winner-not-verified paths.
 - B7 mobile wallet: `resolveConfirmedWallet` (pure) re-validates at confirm2, canonicalizes or flags invalid; input locked while confirming; 5 new tests.
 - Gates: forge 45 pass (was 43), pnpm typecheck 7/7, lint clean, tests 477 pass (backend 205, mobile 153, shared 52, nex32scan 59, indexer 8).
+
+## 2026-10-16 — GitHub: nex32scan repo = website only (done)
+- Built a standalone website-only snapshot from tracked+untracked-nonignored files: apps/nex32scan + packages/shared + packages/indexer + slim root config (package.json, pnpm-workspace, turbo, eslint, tsconfig, .npmrc, .vercelignore) + web CI (gates + gitleaks) + new README.
+- Verified standalone in a clean dir: pnpm install, typecheck 5/5, lint 0, tests 119 pass (shared 52 + indexer 8 + explorer 59), next build ok (full route set).
+- Force-pushed to https://github.com/pp0910619247-netizen/nex32scan main (9b393dd); verified via API: repo root has apps/nex32scan + packages/indexer + packages/shared only. Old monorepo state kept locally as tag ns-monorepo-backup-20261016.
+- Cleaned apps/mobile/.env: removed the copy-pasted backend block (was carrying DEPLOYER_PRIVATE_KEY inside the mobile app env). Key now lives only in packages/backend/.env (git-ignored); mobile .env holds only EXPO_PUBLIC_* values.
+- Servers live: quiz node :4100 (healthy), explorer :3000, Expo web :8081.
