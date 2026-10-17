@@ -27,7 +27,7 @@ import { pickWinner } from './winner.js';
 import type { QuizExplorerBlock } from '@nexus/indexer';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_CHAIN_DIR = path.resolve(HERE, '../../../../.chain-data');
+const DEFAULT_CHAIN_DIR = path.resolve(HERE, '../../../.chain-data');
 
 interface Disciplines {
   th: string;

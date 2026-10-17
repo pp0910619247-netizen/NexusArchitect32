@@ -10,6 +10,8 @@ coverage/
 
 # ===== Next.js / Vercel =====
 **/.next/
+# verification builds can use their own distDir (NEXT_DIST_DIR) — keep them out of git too
+**/.next-*/
 .vercel/
 .vercel/output/
 

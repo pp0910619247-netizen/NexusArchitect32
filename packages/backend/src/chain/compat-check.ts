@@ -15,7 +15,7 @@ import { QuizChain } from './quiz-chain.js';
 import { buildQuestion, disciplineIdsForSlot, combinedCountForSlot, CROSS_FROM_SLOT } from './quiz-bank.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const dataDir = process.env.CHAIN_DATA_DIR?.trim() || resolve(here, '../../../../.chain-data');
+const dataDir = process.env.CHAIN_DATA_DIR?.trim() || resolve(here, '../../../.chain-data');
 const blocksPath = resolve(dataDir, 'blocks.jsonl');
 if (!existsSync(blocksPath)) {
   console.error(`[compat] no chain found at ${blocksPath}`);

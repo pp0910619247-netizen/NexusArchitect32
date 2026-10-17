@@ -33,8 +33,8 @@ jobs:
       - run: pnpm test:coverage
       - name: i18n parity (shared + explorer)
         run: |
-          pnpm --filter @nexus/shared vitest run test/i18n.test.ts
-          pnpm --filter @nexus/nex32scan vitest run src/i18n/index.test.ts
+          pnpm --filter @nexus/shared exec vitest run test/i18n.test.ts
+          pnpm --filter @nexus/nex32scan exec vitest run src/i18n/index.test.ts
 
   contracts:
     runs-on: ubuntu-latest
