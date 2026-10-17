@@ -4,6 +4,7 @@ pragma solidity 0.8.24;
 import {Script} from "forge-std/Script.sol";
 import {NexToken} from "../src/NexToken.sol";
 import {NexusMining} from "../src/NexusMining.sol";
+import {console2} from "forge-std/console2.sol";
 import {ImpactTreasury} from "../src/ImpactTreasury.sol";
 import {TeamVesting} from "../src/TeamVesting.sol";
 
