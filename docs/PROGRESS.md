@@ -163,3 +163,8 @@
 - CI: fixed the i18n parity step (`pnpm --filter … vitest` → `pnpm --filter … exec vitest`, was `ERR_PNPM_RECURSIVE_RUN_NO_SCRIPT`) — both commands re-verified locally.
 - Gates: `pnpm typecheck` 7/7 · `pnpm lint` clean · `pnpm test` 7/7 tasks (backend 271 pass, web 84 pass) · `next build` exit 0 · `forge test` 49/49.
 - Ops note: services :3000 (API) / :4100 (quiz node) / :8081 (Expo) were found DOWN during this round (explorer dev :3001 restored); live chain data frozen at height 526 (18:18).
+
+## 2026-10-17 — Domain switch: nexusarchitect.online live on Vercel (done, verified)
+- Domain `nexusarchitect.online` (external registrar, DNS at Hostinger) added to Vercel project `nex32scan`, plus `www` alias; owner set the exact Vercel records (A @ `216.198.79.1` + `64.29.17.1`, CNAME www → `a116e1f10f7589c3.vercel-dns-017.com`, old GitHub-Pages A records removed); SSL auto-issued.
+- Verified from the build machine: `http://` → 308 → `https://`; apex 200; www 200 (both domains attached to the project).
+- Code: `SITE_URL` default → `https://nexusarchitect.online` (single source of truth — canonical/hreflang/sitemap/OG all derive from it); `public/robots.txt` sitemap line updated; PWA manifest description fixed (was the stale "Polygon Amoy" testnet copy). `nex32scan.vercel.app` remains a working alias.
