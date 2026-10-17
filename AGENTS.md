@@ -2,7 +2,7 @@ AGENTS.md — Nexus Architect
 1. Project Identity
 Name: Nexus Architect (ticker: NEX)
 Type: Knowledge-Mining Blockchain + Personal AI Agent (Digital Twin) + Impact Treasury
-Stage: TESTNET ONLY. ห้ามเขียนโค้ดหรือ config ที่ชี้ไป mainnet ทุกกรณี
+Stage: MAINNET — Polygon PoS (chainId 137). ยกเลิกการทำ testnet แล้ว: ค่า default ของโค้ด/config ทุกจุดชี้ mainnet
 Languages: ระบบต้องรองรับ English + Thai ตั้งแต่ commit แรก ห้าม hardcode ข้อความใดๆ ในโค้ด
 2. Tech Stack (LOCKED — ห้ามเปลี่ยนเองโดยไม่ถาม)
 Layer	Technology
@@ -11,7 +11,7 @@ Local DB	SQLite (expo-sqlite) + SQLCipher encryption
 Secrets	expo-secure-store (iOS Keychain / Android Keystore)
 Web Explorer	Next.js 14 App Router + TypeScript + TailwindCSS
 Smart Contract	Solidity 0.8.24 + Foundry
-Chain	Polygon Amoy Testnet (chainId 80002)
+Chain	Polygon Mainnet (chainId 137)
 Backend	Node.js 20 + Fastify + TypeScript (stateless, event-driven)
 Problem Bank	JSON/YAML files in git + SHA-256 commit hash
 Indexer	viem + PostgreSQL (or SQLite for MVP)
@@ -49,6 +49,8 @@ API Key ของผู้ใช้ (Gemini / OpenAI / Claude) ต้องเ�
 Smart Contract ต้องมี ReentrancyGuard + Pausable + Ownable2Step
 ทุก external call ใช้ checks-effects-interactions pattern
 Wallet Address ที่ผู้ใช้กรอก ต้อง validate checksum (EIP-55) ก่อนบันทึก
+ก่อน deploy ขึ้น mainnet: ต้องผ่าน security audit และ rotate กุญแจทุกตัวที่เคยอยู่ในประวัติ git — ห้ามใช้กุญแจชุดเดิมที่เคยหลุด
+ค่า RPC / chainId / contract address ทุกจุดต้องชี้ mainnet โดย default — testnet/local chain เปิดได้เฉพาะผ่าน env ที่ระบุชัดเจนเพื่อ dry-run เท่านั้น
 7. Definition of Done (ทุกงานต้องผ่านครบ 5 ข้อ)
 pnpm typecheck ผ่าน ไม่มี any ที่ไม่จำเป็น
 pnpm lint ผ่าน
@@ -64,5 +66,5 @@ Unit test ครอบคลุม happy path + edge case อย่างน้�
 9. Out of Scope (ห้าม agent ทำเอง)
 ตรวจคำตอบโจทย์ปลายเปิดโดยอัตโนมัติ (ต้องใช้ Peer Review โดยมนุษย์)
 เนื้อหากฎหมาย, KYC, เอกสารเสนอขายเหรียญ, คำแนะนำการลงทุน
-Security audit และการ deploy ขึ้น mainnet
+Security audit (ผู้เชี่ยวชาญ/มนุษย์เท่านั้น) — การ deploy จริงขึ้น mainnet ต้องมีผล audit ผ่าน + อนุมัติจากเจ้าของโปรเจกต์เป็นรายครั้ง (agent เตรียมทุกอย่างได้ แต่ห้าม broadcast ธุรกรรม mainnet เองโดยไม่ได้รับอนุมัติ)
 การเชื่อมต่อ Mobile Banking API หรือ Digital ID ของรัฐ
