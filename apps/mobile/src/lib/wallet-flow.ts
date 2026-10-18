@@ -6,6 +6,9 @@
  */
 import { isValidEip55, normalizeAddress } from './eip55';
 
+/** Settings key that stores the user's miner wallet address (see `db.ts`). */
+export const WALLET_SETTING_KEY = 'wallet_address';
+
 export type WalletSaveStep =
   /** Write directly: nothing saved yet, or the value is unchanged. */
   | 'write'

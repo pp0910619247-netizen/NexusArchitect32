@@ -27,6 +27,12 @@ export interface QuizQuestion {
   readonly prompt: { readonly th: string; readonly en: string };
   /** Exactly four options in display order; index 3 is always the answer. */
   readonly options: readonly [string, string, string, string];
+  /**
+   * English option texts, index-aligned with `options`. Internal/display-only:
+   * never part of a block's public payload or any hash (the bank rebuild is
+   * deterministic, so verifiers derive it on demand instead).
+   */
+  readonly optionsEn: readonly [string, string, string, string];
   /** Index of the correct option (0–3). Kept OFF the public payload. */
   readonly answerIndex: number;
   /** Additional accepted option indices (admin-added answers). */

@@ -6,8 +6,8 @@ import { SectionCard } from '@/components/section-card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { signInWithGoogle } from '@/lib/auth/google-sign-in';
-import type { GoogleUserInfo } from '@/lib/auth/google-sign-in';
 import { getPlayIntegrityProvider } from '@/lib/integrity/play-integrity';
+import { useAuth } from '@/providers/auth-provider';
 import { useTranslation } from '@/providers/language-provider';
 import type { TranslationKey } from '@nexus/shared';
 
@@ -19,10 +19,11 @@ import type { TranslationKey } from '@nexus/shared';
  */
 export function AccountSection() {
   const { t } = useTranslation();
-  const [user, setUser] = useState<GoogleUserInfo | null>(null);
+  const auth = useAuth();
   const [flashKey, setFlashKey] = useState<TranslationKey | null>(null);
   const [busy, setBusy] = useState(false);
   const integrity = getPlayIntegrityProvider();
+  const user = auth.user;
 
   const signIn = () => {
     if (busy) {
@@ -34,11 +35,14 @@ export function AccountSection() {
       setBusy(false);
       switch (outcome.status) {
         case 'success':
-          setUser(outcome.user);
+          void auth.signIn(outcome.user);
           setFlashKey('settings.google.signedIn');
           break;
         case 'not_configured':
           setFlashKey('settings.google.notConfigured');
+          break;
+        case 'needs_dev_build':
+          setFlashKey('settings.google.needsDevBuild');
           break;
         case 'error':
           setFlashKey('settings.google.failed');
@@ -57,8 +61,8 @@ export function AccountSection() {
           <ActionButton
             label={t('settings.google.signOut')}
             onPress={() => {
-              setUser(null);
               setFlashKey(null);
+              void auth.signOut();
             }}
             tone="muted"
           />

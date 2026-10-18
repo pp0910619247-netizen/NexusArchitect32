@@ -62,6 +62,7 @@ export class QuestionFactory {
     // Bump difficulty label to the hard tier on hard blocks.
     const difficulty = Math.max(base.difficulty, hard.difficulty);
     const options = useBasePrompt ? base.options : hard.options;
+    const optionsEn = useBasePrompt ? base.optionsEn : hard.optionsEn;
     const answerIndex = useBasePrompt ? base.answerIndex : hard.answerIndex;
     const id = useBasePrompt ? base.id : hard.id;
     const discipline = useBasePrompt ? base.discipline : hard.discipline;
@@ -73,7 +74,7 @@ export class QuestionFactory {
       JSON.stringify([id, slot, discipline, difficulty, prompt.th, prompt.en, options, 'hard-merge', height]),
     );
     const answerCommitment = answerCommitmentForQuestion(slot, answerIndex, alternatives);
-    return { id, slot, discipline, difficulty, prompt, options, answerIndex, alternatives, contentHash, answerCommitment };
+    return { id, slot, discipline, difficulty, prompt, options, optionsEn, answerIndex, alternatives, contentHash, answerCommitment };
   }
 
   #applyOverrides(question: QuizQuestion, actions: readonly AdminAction[]): QuizQuestion {

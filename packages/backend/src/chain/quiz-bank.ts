@@ -418,6 +418,7 @@ function buildLegacyQuestion(slot: number): QuizQuestion {
     prompt,
     answerCommitment,
     options: [options[0]!.th, options[1]!.th, options[2]!.th, options[3]!.th] as [string, string, string, string],
+    optionsEn: [options[0]!.en, options[1]!.en, options[2]!.en, options[3]!.en] as [string, string, string, string],
     answerIndex,
     alternatives: [],
     contentHash,
@@ -453,10 +454,43 @@ export function buildQuestion(slot: number): QuizQuestion {
     prompt,
     answerCommitment,
     options: [options[0]!.th, options[1]!.th, options[2]!.th, options[3]!.th] as [string, string, string, string],
+    optionsEn: [options[0]!.en, options[1]!.en, options[2]!.en, options[3]!.en] as [string, string, string, string],
     answerIndex,
     alternatives: [],
     contentHash,
   };
+}
+
+/**
+ * English option texts for a stored public question, index-aligned with its
+ * Thai `options`. Display-only bridge: the bank rebuild is deterministic, so
+ * explorers/apps can show EN without any chain-format change.
+ *
+ * Returns `null` when the question is not bank-backed (foreign id) or the
+ * stored Thai options do not match the bank rebuild — callers must then fall
+ * back to Thai rather than risk showing EN text next to the wrong index.
+ *
+ * @param question - Stored public question (`id` + Thai `options`).
+ */
+export function enOptionsForPublicQuestion(question: {
+  readonly id: string;
+  readonly options: readonly string[];
+}): readonly string[] | null {
+  const match = /^q-(\d{6})$/.exec(question.id);
+  if (!match) return null;
+  const slot = Number(match[1]) - 1;
+  if (!Number.isInteger(slot) || slot < 0 || slot >= TOTAL_QUESTIONS) return null;
+  let built: QuizQuestion;
+  try {
+    built = buildQuestion(slot);
+  } catch {
+    return null;
+  }
+  if (built.options.length !== question.options.length) return null;
+  for (let index = 0; index < built.options.length; index += 1) {
+    if (built.options[index] !== question.options[index]) return null;
+  }
+  return built.optionsEn;
 }
 
 function canonicalQuestionString(slot: number, discipline: string, difficulty: number, prompt: TextPair, options: readonly TextPair[]): string {

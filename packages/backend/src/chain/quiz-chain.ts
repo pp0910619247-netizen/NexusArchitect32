@@ -319,7 +319,10 @@ export class QuizChain {
   /**
    * Records an answer for the open block. The answer is checked against the
    * effective key (bank answer + admin-added alternatives). Answers recorded
-   * after the block is sealed are rejected.
+   * after the block is sealed are rejected. Only the FIRST answer per miner
+   * per block counts: an identical retry is idempotent (same commitment
+   * returned, nothing double-counted), a different choice is rejected with
+   * `ALREADY_ANSWERED`.
    */
   submitAnswer(input: SubmitAnswerInput): ChainAnswer {
     if (this.#openQuestion === null) {
@@ -327,6 +330,15 @@ export class QuizChain {
     }
     if (input.blockHeight !== this.#openHeight) {
       throw new Error('BLOCK_HEIGHT_MISMATCH');
+    }
+    // One answer per miner per block — the first is final. This closes the
+    // "submit all four choices" strategy at the server, not just in the UI.
+    const existing = this.#answers.find(
+      (answer) => answer.blockHeight === this.#openHeight && answer.miner === input.miner,
+    );
+    if (existing !== undefined) {
+      if (existing.choice === input.choice) return existing;
+      throw new Error('ALREADY_ANSWERED');
     }
     if (this.#answers.filter((answer) => answer.blockHeight === this.#openHeight).length >= MAX_ANSWERS_PER_BLOCK) {
       throw new Error('TOO_MANY_ANSWERS');

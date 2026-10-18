@@ -2,7 +2,7 @@
   "expo": {
     "name": "Nexus Architect",
     "slug": "nexus-architect",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "nex32",
@@ -17,7 +17,9 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.yuri1921.nexusarchitect"
+      "allowBackup": false,
+      "package": "com.yuri1921.nexusarchitect",
+      "versionCode": 2
     },
     "extra": {
       "eas": {

@@ -62,7 +62,7 @@ contract DeployQuizQuestionSet is Script {
         console2.logBytes32(item.answerCommit);
         console2.log("answer index + salt stay off chain until reveal; run");
         console2.log(
-            "  QUIZ_REGISTRY=<address> forge script script/RevealQuizAnswer.s.sol --rpc-url $AMOY_RPC_URL --broadcast"
+            "  QUIZ_REGISTRY=<address> forge script script/RevealQuizAnswer.s.sol --rpc-url $POLYGON_AMOY_RPC_URL --broadcast"
         );
     }
 

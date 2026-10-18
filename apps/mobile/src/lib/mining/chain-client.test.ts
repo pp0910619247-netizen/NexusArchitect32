@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { chainUrlFromEnv, createQuizChainClient } from './chain-client';
+import { chainUrlFromEnv, createQuizChainClient, randomHexSecret } from './chain-client';
 
 const STATUS = {
   height: 4,
@@ -20,6 +20,7 @@ const QUESTION = {
     promptTh: 'โจทย์ภาษาไทย',
     promptEn: 'English prompt',
     options: ['a', 'b', 'c', 'd'],
+    optionsEn: ['alpha', 'beta', 'gamma', 'delta'],
   },
 };
 
@@ -66,7 +67,10 @@ describe('createQuizChainClient', () => {
     const client = createQuizChainClient('http://node:4100');
     const summary = await client.fetchSummary();
     expect(summary).toEqual(STATUS);
-    expect(fetchSpy).toHaveBeenCalledWith('http://node:4100/api/status');
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'http://node:4100/api/status',
+      expect.objectContaining({ signal: expect.anything() }),
+    );
   });
 
   it('maps the current question payload', async () => {
@@ -83,7 +87,20 @@ describe('createQuizChainClient', () => {
       promptTh: 'โจทย์ภาษาไทย',
       promptEn: 'English prompt',
       options: ['a', 'b', 'c', 'd'],
+      optionsEn: ['alpha', 'beta', 'gamma', 'delta'],
     });
+  });
+
+  it('falls back to an empty EN list when the node has none (legacy node)', async () => {
+    const legacy = {
+      blockHeight: 5,
+      question: { ...QUESTION.question, optionsEn: undefined },
+    };
+    fetchSpy.mockResolvedValue(jsonResponse(legacy));
+    const client = createQuizChainClient('http://node:4100');
+    const question = await client.fetchCurrentQuestion();
+    expect(question?.optionsEn).toEqual([]);
+    expect(question?.options).toEqual(['a', 'b', 'c', 'd']);
   });
 
   it('returns null for NO_OPEN_BLOCK (node reachable, no open block)', async () => {
@@ -105,7 +122,42 @@ describe('createQuizChainClient', () => {
     expect(outcome).toEqual({ ok: true });
     const [url, init] = fetchSpy.mock.calls[0]! as [string, RequestInit];
     expect(url).toBe('http://node:4100/api/answer');
-    expect(JSON.parse(String(init.body))).toEqual({ blockHeight: 5, choice: 2, miner: 'expo-app' });
+    const body = JSON.parse(String(init.body)) as {
+      blockHeight: number;
+      choice: number;
+      miner: string;
+      secret: string;
+    };
+    expect(body.blockHeight).toBe(5);
+    expect(body.choice).toBe(2);
+    expect(body.miner).toBe('expo-app');
+    // Auto-generated blinding secret: 24 random bytes as hex.
+    expect(body.secret).toMatch(/^[0-9a-f]{48}$/);
+  });
+
+  it('forwards the wallet miner, honors an explicit secret, and reports the commitment', async () => {
+    fetchSpy.mockResolvedValue(jsonResponse({ ok: true, accepted: true, commitmentHash: '0xabc' }));
+    const client = createQuizChainClient('http://node:4100');
+    const onCommitted = vi.fn();
+    const outcome = await client.submitAnswer(9, 3, {
+      miner: '0x1111111111111111111111111111111111111111',
+      secret: 'a'.repeat(16),
+      onCommitted,
+    });
+    expect(outcome).toEqual({ ok: true });
+    const [, init] = fetchSpy.mock.calls[0]! as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({
+      blockHeight: 9,
+      choice: 3,
+      miner: '0x1111111111111111111111111111111111111111',
+      secret: 'a'.repeat(16),
+    });
+    expect(onCommitted).toHaveBeenCalledWith({
+      blockHeight: 9,
+      choice: 3,
+      secret: 'a'.repeat(16),
+      commitmentHash: '0xabc',
+    });
   });
 
   it('classifies a node rejection as rejected, not network', async () => {
@@ -124,5 +176,15 @@ describe('createQuizChainClient', () => {
     fetchSpy.mockResolvedValue(jsonResponse({ error: 'boom' }, 500));
     const client = createQuizChainClient('http://node:4100');
     expect(await client.submitAnswer(5, 1)).toEqual({ ok: false, kind: 'error' });
+  });
+});
+
+describe('randomHexSecret', () => {
+  it('returns 48 lowercase hex chars and differs across calls (edge case)', () => {
+    const first = randomHexSecret();
+    const second = randomHexSecret();
+    expect(first).toMatch(/^[0-9a-f]{48}$/);
+    expect(second).toMatch(/^[0-9a-f]{48}$/);
+    expect(first).not.toBe(second);
   });
 });

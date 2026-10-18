@@ -27,9 +27,9 @@ const GEMINI_THOUGHTFUL_REPLY = {
 };
 
 describe('chatEndpoint / chatHeaders', () => {
-  it('builds the Gemini generateContent URL with an encoded key (happy path)', () => {
-    expect(chatEndpoint('gemini', 'gemini-3.6-flash', 'AIza/+=x')).toBe(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=AIza%2F%2B%3Dx',
+  it('builds the Gemini generateContent URL without any credential (happy path)', () => {
+    expect(chatEndpoint('gemini', 'gemini-3.6-flash')).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent',
     );
   });
 
@@ -39,8 +39,7 @@ describe('chatEndpoint / chatHeaders', () => {
       'x-api-key': 'sk-ant-1',
       'anthropic-version': '2023-06-01',
     });
-    // Gemini must never leak the key into a header.
-    expect(JSON.stringify(chatHeaders('gemini', 'secret'))).not.toContain('secret');
+    expect(chatHeaders('gemini', 'AIza-1')).toMatchObject({ 'x-goog-api-key': 'AIza-1' });
   });
 });
 

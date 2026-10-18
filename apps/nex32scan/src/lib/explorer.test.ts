@@ -72,6 +72,7 @@ const NODE_BLOCK = {
     promptTh: 'ข้อใดถูก',
     promptEn: 'Which is right?',
     options: ['1', '2', '3', '4'],
+    optionsEn: ['one', 'two', 'three', 'four'],
     contentHash: HASH_C,
   },
   revealedAnswerIndex: 2,
@@ -186,9 +187,13 @@ describe('live node adapter', () => {
       miner: 'miner-3',
       questionId: 'q-3',
       disciplineEn: 'Mathematics',
+      options: ['1', '2', '3', '4'],
+      optionsEn: ['one', 'two', 'three', 'four'],
       revealedAnswerIndex: 2,
-      // The revealed option text is resolved from the same options array.
+      // The revealed option text is resolved from the same options array —
+      // per language, with EN falling back to Thai when the node omits it.
       revealedAnswerText: '3',
+      revealedAnswerTextEn: 'three',
       totalAnswers: 5,
       correctAnswers: 3,
       winnerMiner: 'miner-3',
@@ -199,6 +204,21 @@ describe('live node adapter', () => {
     ]);
   });
 
+  it('maps a legacy node block without EN options (fallback stays Thai)', async () => {
+    const { indexer } = await freshExplorer({ QUIZ_CHAIN_API_URL: 'http://node.test' });
+    const legacy = {
+      ...NODE_BLOCK,
+      question: { ...NODE_BLOCK.question, optionsEn: undefined },
+    };
+    stubNode({ '/api/blocks/3': legacy });
+
+    const block = await (await indexer()).getQuizBlock(3);
+
+    expect(block?.optionsEn).toBeNull();
+    expect(block?.revealedAnswerTextEn).toBeNull();
+    expect(block?.revealedAnswerText).toBe('3');
+  });
+
   it('keeps the answer hidden while the block is unrevealed', async () => {
     const { indexer } = await freshExplorer({ QUIZ_CHAIN_API_URL: 'http://node.test' });
     stubNode({ '/api/blocks/3': { ...NODE_BLOCK, revealedAnswerIndex: null, winnerMiner: null, answers: undefined } });
@@ -207,6 +227,7 @@ describe('live node adapter', () => {
 
     expect(block?.revealedAnswerIndex).toBeNull();
     expect(block?.revealedAnswerText).toBeNull();
+    expect(block?.revealedAnswerTextEn).toBeNull();
     expect(block?.winnerMiner).toBeNull();
     expect(block?.answers).toBeUndefined();
   });

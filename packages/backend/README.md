@@ -32,7 +32,12 @@ node packages/backend/dist/chain/node.js   # อ่าน packages/backend/.env 
 Endpoints หลัก: `GET /api/status`, `GET /api/blocks`, `GET /api/question/current`, `POST /api/answer`,
 `POST /api/admin/login`, `POST /api/admin/answers/edit`, `POST /api/admin/questions/add`, `GET /api/verify`.
 
-ตั้งค่าผ่าน env: `POW_BITS` (ค่าเริ่มต้น 12 — ลดได้สำหรับ dev), `BLOCK_INTERVAL_MS`, `BLOCK_JITTER_MS`, `CHAIN_DATA_DIR`.
+`POST /api/answer` รับ `{ blockHeight, miner, choice, secret? }` — `secret` (ไม่บังคับ, ≥ 16 ตัวอักษร) ใช้ blind
+commitment ของคำตอบ. โหนดรับ**คำตอบแรกของ miner ต่อบล็อกเท่านั้น**: ส่งซ้ำ choice เดิมได้ผลเดิม (idempotent),
+เปลี่ยน choice ภายหลังได้ 409 `ALREADY_ANSWERED` — ปิดทางยิงครบทั้ง 4 ตัวเลือกเพื่อหาคำตอบก่อนเปิดผนึก.
+
+ตั้งค่าผ่าน env: `ADMIN_USERNAME` + `ADMIN_PASSWORD` (บังคับทั้งคู่ — โหนดไม่สตาร์ทถ้าไม่ตั้ง),
+`POW_BITS` (ค่าเริ่มต้น 12 — ลดได้สำหรับ dev), `BLOCK_INTERVAL_MS`, `BLOCK_JITTER_MS`, `CHAIN_DATA_DIR`.
 
 ### เชื่อม Amoy testnet (anchor ไมล์สโตน)
 
@@ -45,7 +50,7 @@ Endpoints หลัก: `GET /api/status`, `GET /api/blocks`, `GET /api/question
 ตั้งค่า (ดู `.env.example`):
 
 ```bash
-AMOY_RPC_URL=https://rpc-amoy.polygon.technology
+POLYGON_AMOY_RPC_URL=https://rpc-amoy.polygon.technology
 ANCHOR_CONTRACT_ADDRESS=0x…        # deploy ด้วย script ใน packages/contracts (DeployMilestoneAnchor)
 ANCHOR_PRIVATE_KEY=0x…             # wallet ที่เป็น owner ของ contract และมี Amoy POL สำหรับ gas
 ```

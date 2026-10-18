@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { appendCommitment } from './commitments';
 import type { AnswerErrorKind } from './feedback';
 import type {
   AnswerStatus,
@@ -26,8 +27,11 @@ export interface UseMiningResult {
   stop(): void;
   /** Re-poll now (pull-to-refresh). */
   refresh(): void;
-  /** Submits the chosen option; returns `true` when accepted by the node. */
-  choose(choice: number): Promise<boolean>;
+  /**
+   * Submits the chosen option; returns `true` when accepted by the node.
+   * `miner` is the identity to credit (wallet address when available).
+   */
+  choose(choice: number, miner?: string): Promise<boolean>;
 }
 
 /**
@@ -119,19 +123,35 @@ export function useMining(dataSource: QuizChainDataSource | null): UseMiningResu
     setQuestion(null);
     setSummary(null);
     setNodeReachable(null);
+    // A stopped session starts clean: the old answer state belongs to a
+    // block that may already be sealed.
+    setAnswerStatus('none');
+    setAnswerError(null);
+    setLastAnswerCorrect(null);
   }, []);
 
   const choose = useCallback(
-    async (choice: number): Promise<boolean> => {
+    async (choice: number, miner?: string): Promise<boolean> => {
       const source = sourceRef.current;
       const current = question;
-      if (source === null || current === null || answerStatus === 'submitting') {
+      if (
+        source === null ||
+        current === null ||
+        answerStatus === 'submitting' ||
+        answerStatus === 'submitted'
+      ) {
         return false;
       }
       setAnswerStatus('submitting');
       setAnswerError(null);
       try {
-        const outcome = await source.submitAnswer(current.blockHeight, choice);
+        const outcome = await source.submitAnswer(current.blockHeight, choice, {
+          ...(miner !== undefined && miner.trim().length > 0 ? { miner } : {}),
+          onCommitted: (info) => {
+            // Local-only record (secret never leaves the device).
+            void appendCommitment({ ...info, at: Date.now() });
+          },
+        });
         if (!mountedRef.current) return false;
         if (outcome.ok) {
           setAnswerStatus('submitted');

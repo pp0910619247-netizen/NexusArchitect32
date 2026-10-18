@@ -63,11 +63,14 @@ const CLAUDE_MESSAGES_URL = 'https://api.anthropic.com/v1/messages';
 /** Claude requires an explicit output budget; this one covers normal replies. */
 export const CLAUDE_MAX_TOKENS = 4_096;
 
-/** Gemini `thinkingLevel`/thinking budget is left to the model default. */
-export function chatEndpoint(provider: ProviderId, model: string, apiKey: string): string {
+/**
+ * Endpoint URL for one chat turn. No credential travels inside a URL —
+ * provider keys are sent as headers (see `chatHeaders`).
+ */
+export function chatEndpoint(provider: ProviderId, model: string): string {
   switch (provider) {
     case 'gemini':
-      return `${GEMINI_BASE}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      return `${GEMINI_BASE}/models/${encodeURIComponent(model)}:generateContent`;
     case 'openai':
       return OPENAI_CHAT_URL;
     case 'claude':
@@ -78,8 +81,8 @@ export function chatEndpoint(provider: ProviderId, model: string, apiKey: string
 export function chatHeaders(provider: ProviderId, apiKey: string): Record<string, string> {
   switch (provider) {
     case 'gemini':
-      // The key travels in the query string; no Authorization header.
-      return { 'Content-Type': 'application/json' };
+      // Documented API-key header — keeps the key out of URLs and logs.
+      return { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey };
     case 'openai':
       return {
         'Content-Type': 'application/json',
@@ -229,7 +232,7 @@ export async function sendChat(
   const timer = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
   let response: Response;
   try {
-    response = await fetchImpl(chatEndpoint(request.provider, request.model, apiKey), {
+    response = await fetchImpl(chatEndpoint(request.provider, request.model), {
       method: 'POST',
       headers: chatHeaders(request.provider, apiKey),
       body: JSON.stringify(buildChatBody(request)),

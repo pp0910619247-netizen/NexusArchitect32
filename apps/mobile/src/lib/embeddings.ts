@@ -2,7 +2,8 @@
  * On-device text embeddings using all-MiniLM-L6-v2 (Xenova/transformers).
  *
  * This module provides semantic search capabilities for the Memory Book.
- * The model runs entirely on-device — no network calls, no data leaves the user's phone.
+ * Inference runs on-device — user data never leaves the phone — but the
+ * model weights are downloaded from the Hugging Face hub on first use.
  *
  * Model: all-MiniLM-L6-v2 (384 dimensions, ~22M parameters, fast inference)
  * License: Apache-2.0

@@ -7,7 +7,7 @@
 #   bash packages/contracts/script/amoy-finish-quiz.sh
 #
 # Requires packages/contracts/.env (gitignored) with PRIVATE_KEY,
-# QUIZ_ANSWER_INDEX, QUIZ_ANSWER_SALT, AMOY_RPC_URL — plus QUIZ_REGISTRY below.
+# QUIZ_ANSWER_INDEX, QUIZ_ANSWER_SALT, POLYGON_AMOY_RPC_URL — plus QUIZ_REGISTRY below.
 # Testnet only: every forge script refuses a chainId other than 80002.
 set -uo pipefail
 
@@ -39,7 +39,7 @@ while IFS= read -r line || [ -n "$line" ]; do
   if [ -z "${!key-}" ]; then export "$key=${line#*=}"; fi
 done < .env
 
-RPC="${AMOY_RPC_URL:?AMOY_RPC_URL missing in packages/contracts/.env}"
+RPC="${POLYGON_AMOY_RPC_URL:?POLYGON_AMOY_RPC_URL missing in packages/contracts/.env}"
 FUNDER=$("$CAST" wallet address --private-key "$PRIVATE_KEY")
 
 # --- preflight: enough POL for the 2.3M-gas item plus the reveal? ------------

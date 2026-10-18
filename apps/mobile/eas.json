@@ -9,10 +9,7 @@
       "android": {
         "buildType": "apk"
       },
-      "channel": "preview",
-      "env": {
-        "EXPO_PUBLIC_QUIZ_CHAIN_URL": "http://192.168.1.33:4100"
-      }
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true

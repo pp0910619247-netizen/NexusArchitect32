@@ -28,7 +28,7 @@ export interface ChainNodeOptions {
   /** Base PoW difficulty bits (default from POW_BITS, else 12). */
   readonly powBits?: number;
   /**
-   * Milestone anchor client (Amoy testnet). Default: built from
+   * Milestone anchor client (Polygon Amoy testnet). Default: built from
    * ANCHOR_CONTRACT_ADDRESS + ANCHOR_PRIVATE_KEY when both are set; anchoring
    * stays disabled when they are absent. Pass `null` to force-disable.
    */
@@ -64,11 +64,18 @@ export async function startChainNode(options: ChainNodeOptions = {}): Promise<Ch
   const intervalMs = options.intervalMs ?? Number(process.env.BLOCK_INTERVAL_MS ?? BLOCK_INTERVAL_MS_DEFAULT);
   const jitterMs = options.jitterMs ?? Number(process.env.BLOCK_JITTER_MS ?? BLOCK_JITTER_MS_DEFAULT);
   const dataDir = options.dataDir ?? process.env.CHAIN_DATA_DIR ?? path.resolve(HERE, '../../../.chain-data');
-  const adminPassword = options.adminPassword ?? process.env.ADMIN_PASSWORD ?? 'change-me-now';
+  const adminPassword = options.adminPassword ?? process.env.ADMIN_PASSWORD;
+  if (adminPassword === undefined || adminPassword === null || adminPassword.length === 0) {
+    throw new Error('ADMIN_PASSWORD must be set to a non-empty string via options.adminPassword or process.env.ADMIN_PASSWORD');
+  }
+  const adminUsername = options.adminUsername ?? process.env.ADMIN_USERNAME;
+  if (adminUsername === undefined || adminUsername === null || adminUsername.length === 0) {
+    throw new Error('ADMIN_USERNAME must be set to a non-empty string via options.adminUsername or process.env.ADMIN_USERNAME');
+  }
 
   await mkdir(dataDir, { recursive: true });
   const admin = new AdminConsole({
-    username: options.adminUsername ?? process.env.ADMIN_USERNAME ?? 'admin',
+    username: adminUsername,
     password: adminPassword,
     dataDir: path.join(dataDir, 'admin'),
   });
@@ -94,7 +101,7 @@ export async function startChainNode(options: ChainNodeOptions = {}): Promise<Ch
   }
   await store.open();
 
-  // Amoy anchor: configured via env (contract + key + optional RPC). Missing
+  // Polygon Amoy testnet anchor: configured via env (contract + key + optional RPC). Missing
   // env simply disables anchoring; a malformed env fails the boot loudly so
   // a half-typed key can never silently drop milestones.
   let anchorClient: MilestoneAnchorClient | null;
@@ -107,12 +114,12 @@ export async function startChainNode(options: ChainNodeOptions = {}): Promise<Ch
       anchorClient = createMilestoneAnchor({
         contractAddress: envAddress,
         privateKey: envKey,
-        rpcUrl: process.env.AMOY_RPC_URL?.trim() || undefined,
+        rpcUrl: process.env.POLYGON_AMOY_RPC_URL?.trim() || undefined,
       });
-      console.log(`[anchor] enabled — MilestoneAnchor ${envAddress} on Polygon Amoy (wallet ${anchorClient.walletAddress})`);
+      console.log(`[anchor] enabled — MilestoneAnchor ${envAddress} on Polygon Amoy testnet (wallet ${anchorClient.walletAddress})`);
     } else {
       anchorClient = null;
-      console.log('[anchor] disabled — set ANCHOR_CONTRACT_ADDRESS + ANCHOR_PRIVATE_KEY to anchor milestones on Amoy');
+      console.log('[anchor] disabled — set ANCHOR_CONTRACT_ADDRESS + ANCHOR_PRIVATE_KEY to anchor milestones on Polygon Amoy testnet');
     }
   }
   const anchorCoordinator = new MilestoneAnchorCoordinator(anchorClient);

@@ -5,7 +5,9 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { AdminConsole } from '../src/chain/admin.js';
+import { commitAnswerChoice } from '../src/chain/answer-gate.js';
 import { QuestionFactory } from '../src/chain/question-factory.js';
+import { buildQuestion } from '../src/chain/quiz-bank.js';
 import { buildChainApi } from '../src/chain/server.js';
 import { QuizChain } from '../src/chain/quiz-chain.js';
 
@@ -39,7 +41,7 @@ afterEach(async () => {
 
 async function makeHarness(workReader?: () => string): Promise<Harness> {
   const dir = await mkdtemp(path.join(tmpdir(), 'chain-api-'));
-  const admin = new AdminConsole({ password: PASSWORD, dataDir: dir });
+  const admin = new AdminConsole({ username: "admin", password: PASSWORD, dataDir: dir });
   await admin.initialize();
   const chain = new QuizChain({ baseDifficultyBits: MINING_BITS });
   const app = await buildChainApi({
@@ -177,7 +179,7 @@ describe('GET /api/blocks/:height', () => {
     const body = (await app.inject({ method: 'GET', url: '/api/blocks/1' })).json() as {
       winnerMiner: string | null;
       revealedAnswerIndex: number;
-      question: { disciplineTh: string; disciplineEn: string; promptTh: string };
+      question: { disciplineTh: string; disciplineEn: string; promptTh: string; options: string[]; optionsEn: string[] | null };
       answers: { miner: string; correct: boolean }[];
     };
 
@@ -189,6 +191,10 @@ describe('GET /api/blocks/:height', () => {
     expect(body.question.disciplineTh.length).toBeGreaterThan(0);
     expect(body.question.disciplineEn.length).toBeGreaterThan(0);
     expect(body.question.promptTh.length).toBeGreaterThan(0);
+    // Display-only EN options: the bank rebuild is verifiable, so the node may
+    // ship EN (index-aligned) without any chain-format change.
+    expect(body.question.optionsEn).toEqual([...buildQuestion(0).optionsEn]);
+    expect(body.question.options).toEqual([...buildQuestion(0).options]);
   });
 });
 
@@ -211,6 +217,10 @@ describe('GET /api/question/current', () => {
     expect(body.blockHeight).toBe(chain.openHeight);
     expect(body.question).not.toHaveProperty('answerIndex');
     expect(body.question).not.toHaveProperty('answer');
+    // EN options ride along for the bilingual clients (display-only).
+    expect(body.question.optionsEn).toEqual([...buildQuestion(0).optionsEn]);
+    // The answer index never leaks through the EN list either.
+    expect(body.question.optionsEn).not.toContain(undefined);
   });
 });
 
@@ -227,6 +237,7 @@ describe('POST /api/answer', () => {
       { blockHeight: 'x', miner: 'miner', choice: 1 },
       { blockHeight: height, miner: '', choice: 1 },
       { blockHeight: height, miner: '   ', choice: 1 },
+      { blockHeight: height, miner: 'miner', choice: 1, secret: 'too-short' },
     ];
     for (const payload of badBodies) {
       const response = await app.inject({ method: 'POST', url: '/api/answer', payload: payload as never });
@@ -272,6 +283,43 @@ describe('POST /api/answer', () => {
     expect(body.commitmentHash).toMatch(/^0x[0-9a-f]{64}$/);
     expect(body).not.toHaveProperty('correct');
     expect(body).not.toHaveProperty('answerIndex');
+  });
+
+  it('locks one answer per miner per block and forwards the blinding secret', async () => {
+    const { app, chain } = await makeHarness();
+    chain.startNextBlock('genesis');
+    const height = chain.openHeight;
+    const questionId = chain.openQuestion!.id;
+    const secret = 'a'.repeat(32);
+
+    const first = await app.inject({
+      method: 'POST',
+      url: '/api/answer',
+      payload: { blockHeight: height, miner: 'dup-miner', choice: 0, secret },
+    });
+    expect(first.statusCode).toBe(200);
+    const firstHash = (first.json() as { commitmentHash: string }).commitmentHash;
+    // The secret really reaches the commitment (not silently dropped).
+    expect(firstHash).toBe(commitAnswerChoice(0, questionId, height, 'dup-miner', secret));
+
+    // Identical retry: idempotent — same commitment, still one recorded answer.
+    const retry = await app.inject({
+      method: 'POST',
+      url: '/api/answer',
+      payload: { blockHeight: height, miner: 'dup-miner', choice: 0, secret },
+    });
+    expect(retry.statusCode).toBe(200);
+    expect((retry.json() as { commitmentHash: string }).commitmentHash).toBe(firstHash);
+
+    // Changing the choice after the first submission is refused.
+    const flip = await app.inject({
+      method: 'POST',
+      url: '/api/answer',
+      payload: { blockHeight: height, miner: 'dup-miner', choice: 1, secret },
+    });
+    expect(flip.statusCode).toBe(409);
+    expect((flip.json() as { error: string }).error).toBe('ALREADY_ANSWERED');
+    expect(chain.answers.filter((answer) => answer.miner === 'dup-miner')).toHaveLength(1);
   });
 });
 

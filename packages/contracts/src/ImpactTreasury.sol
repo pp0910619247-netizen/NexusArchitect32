@@ -9,16 +9,16 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @title Holds impact rewards and executes time-locked community proposals.
-/// @dev TESTNET ONLY: constructor and every state-changing call refuse any
-///      chain but Polygon Amoy (80002).
+/// @dev MAINNET ONLY: constructor and every state-changing call refuse any
+///      chain but Polygon Mainnet (137).
 contract ImpactTreasury is Ownable2Step, Pausable, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     uint256 public constant ROUND_DURATION = 30 days;
-    uint256 public constant AMOY_CHAIN_ID = 80_002;
+    uint256 public constant POLYGON_MAINNET_CHAIN_ID = 137;
     IERC20 public immutable token;
 
-    /// @notice Chain id this treasury is bound to (immutably Amoy).
+    /// @notice Chain id this treasury is bound to (immutably Polygon Mainnet).
     uint256 public immutable chainIdBound;
 
     struct Proposal {
@@ -39,13 +39,13 @@ contract ImpactTreasury is Ownable2Step, Pausable, ReentrancyGuard {
     constructor(address initialOwner, address tokenAddress) Ownable(initialOwner) {
         if (tokenAddress == address(0)) revert InvalidAddress();
         chainIdBound = block.chainid;
-        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch();
         token = IERC20(tokenAddress);
     }
 
     /// @notice Creates a proposal with a 30-day voting period.
     function createProposal(address beneficiary, uint256 targetAmount) external whenNotPaused returns (uint256 id) {
-        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch();
         if (beneficiary == address(0) || targetAmount == 0) revert InvalidProposal();
         id = ++proposalCount;
         proposals[id] = Proposal({
@@ -63,7 +63,7 @@ contract ImpactTreasury is Ownable2Step, Pausable, ReentrancyGuard {
 
     /// @notice Casts one vote per address for a proposal.
     function vote(uint256 id, bool support) external whenNotPaused {
-        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch();
         Proposal storage proposal = proposals[id];
         if (id == 0 || id > proposalCount) revert UnknownProposal();
         if (block.timestamp >= proposal.votingEnds || hasVoted[id][msg.sender]) revert VoteClosed();
@@ -75,7 +75,7 @@ contract ImpactTreasury is Ownable2Step, Pausable, ReentrancyGuard {
 
     /// @notice Closes voting. A winning proposal is pinned until its target is fully funded.
     function closeRound(uint256 id) external whenNotPaused {
-        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch();
         Proposal storage proposal = proposals[id];
         if (id == 0 || id > proposalCount) revert UnknownProposal();
         if (proposal.executed || proposal.pinned) revert AlreadyFinal();
@@ -87,7 +87,7 @@ contract ImpactTreasury is Ownable2Step, Pausable, ReentrancyGuard {
 
     /// @notice Executes a pinned proposal, but only after the full target amount is available.
     function execute(uint256 id) external nonReentrant whenNotPaused returns (uint256 amount) {
-        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch();
         Proposal storage proposal = proposals[id];
         if (!proposal.pinned || proposal.executed) revert NotExecutable();
         if (token.balanceOf(address(this)) < proposal.targetAmount) revert InsufficientFunding();

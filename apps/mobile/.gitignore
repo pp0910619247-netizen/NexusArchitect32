@@ -17,6 +17,8 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+# local backup of the generated debug keystore (used by build scripts) — never commit
+debug-keystore.backup
 
 # Metro
 .metro-health-check*

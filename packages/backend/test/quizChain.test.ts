@@ -6,6 +6,7 @@ import {
   difficultyBitsForHeight,
   difficultyForSlot,
   disciplineIdsForSlot,
+  enOptionsForPublicQuestion,
   isChoiceCorrect,
   QuizChain,
   sha256Hex,
@@ -23,6 +24,27 @@ describe('quiz-bank', () => {
     expect(a.answerIndex).toBeGreaterThanOrEqual(0);
     expect(a.answerIndex).toBeLessThanOrEqual(3);
     expect(a.contentHash).toMatch(/^0x[0-9a-f]{64}$/);
+  });
+
+  it('derives index-aligned EN options for stored questions (display-only bridge)', () => {
+    for (const slot of [0, 522, 523, 90_521]) {
+      const bank = buildQuestion(slot);
+      const derived = enOptionsForPublicQuestion({ id: bank.id, options: bank.options });
+      expect(derived).toEqual([...bank.optionsEn]);
+      expect(derived).toHaveLength(4);
+    }
+  });
+
+  it('refuses to derive EN when the question is not bank-backed or has drifted (edge)', () => {
+    const bank = buildQuestion(0);
+    // Foreign ids (admin-authored or legacy fixtures) never guess EN text.
+    expect(enOptionsForPublicQuestion({ id: 'w2-000001', options: bank.options })).toBeNull();
+    // A stored Thai tuple that no longer matches the bank must not pair with EN.
+    const drifted = [...bank.options];
+    drifted[0] = 'แก้ไขแล้ว';
+    expect(enOptionsForPublicQuestion({ id: bank.id, options: drifted })).toBeNull();
+    // Out-of-range slot ids are rejected, not thrown.
+    expect(enOptionsForPublicQuestion({ id: 'q-999999', options: bank.options })).toBeNull();
   });
 
   it('covers exactly 100,000 slots with easy→hard ladder', () => {
@@ -165,6 +187,18 @@ describe('quiz-chain', () => {
     expect(() => chain.submitAnswer({ blockHeight: 1, miner: 'old', choice: 1 })).toThrow('BLOCK_HEIGHT_MISMATCH');
   });
 
+  it('locks to the first answer per miner per block (identical retry idempotent)', () => {
+    const chain = new QuizChain(baseOptions);
+    chain.startNextBlock('m1');
+    const q = chain.openQuestion!;
+    const first = chain.submitAnswer({ blockHeight: 1, miner: 'dup', choice: q.answerIndex });
+    const retry = chain.submitAnswer({ blockHeight: 1, miner: 'dup', choice: q.answerIndex });
+    expect(retry.commitmentHash).toBe(first.commitmentHash);
+    expect(chain.answers.filter((answer) => answer.miner === 'dup')).toHaveLength(1);
+    expect(() => chain.submitAnswer({ blockHeight: 1, miner: 'dup', choice: (q.answerIndex + 1) % 4 })).toThrow('ALREADY_ANSWERED');
+    expect(chain.answers.filter((answer) => answer.miner === 'dup')).toHaveLength(1);
+  });
+
   it('marks every 10th block as hard with elevated difficulty', () => {
     expect(difficultyBitsForHeight(9, 8)).toBe(8);
     expect(difficultyBitsForHeight(10, 8)).toBe(9);
@@ -237,7 +271,7 @@ describe('quiz-chain', () => {
 describe('admin console', () => {
   it('logs in with correct credentials only', async () => {
     const dir = 'test/.tmp-admin-1';
-    const admin = new AdminConsole({ password: 's3cret', dataDir: dir });
+    const admin = new AdminConsole({ username: "admin", password: "s3cret", dataDir: dir });
     await admin.initialize();
     await expect(admin.login('admin', 'wrong')).rejects.toThrow('INVALID_CREDENTIALS');
     const session = await admin.login('admin', 's3cret');
@@ -248,7 +282,7 @@ describe('admin console', () => {
 
   it('edits answers produce chain actions (chain = single source of truth)', async () => {
     const dir = 'test/.tmp-admin-2';
-    const admin1 = new AdminConsole({ password: 'pw', dataDir: dir });
+    const admin1 = new AdminConsole({ username: "admin", password: "pw", dataDir: dir });
     await admin1.initialize();
     const session = await admin1.login('admin', 'pw');
     const action = await admin1.editAnswer(session.token, 'q-000042', 2, [3]);
@@ -260,7 +294,7 @@ describe('admin console', () => {
 
   it('adds admin questions with action hash', async () => {
     const dir = 'test/.tmp-admin-3';
-    const admin = new AdminConsole({ password: 'pw', dataDir: dir });
+    const admin = new AdminConsole({ username: "admin", password: "pw", dataDir: dir });
     await admin.initialize();
     const session = await admin.login('admin', 'pw');
     const action = await admin.addQuestion(session.token, {

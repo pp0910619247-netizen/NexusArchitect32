@@ -13,14 +13,14 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// @dev `pause()` freezes every transfer, mint and burn: `_update` enforces
 ///      `whenNotPaused` through {ERC20Pausable}, so the kill switch actually
 ///      stops token movement instead of being a no-op.
-///      TESTNET ONLY: constructor and every `_update` refuse any chain but
-///      Polygon Amoy (80002).
+///      MAINNET ONLY: constructor and every `_update` refuses any chain but
+///      Polygon Mainnet (137).
 contract NexToken is ERC20Capped, AccessControl, Ownable2Step, ERC20Pausable, ReentrancyGuard {
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
     uint256 public constant CAP = 21_000_000 ether;
-    uint256 public constant AMOY_CHAIN_ID = 80_002;
+    uint256 public constant POLYGON_MAINNET_CHAIN_ID = 137;
 
-    /// @notice Chain id this token is bound to (immutably Amoy).
+    /// @notice Chain id this token is bound to (immutably Mainnet).
     uint256 public immutable chainIdBound;
 
     constructor(address initialOwner)
@@ -29,7 +29,7 @@ contract NexToken is ERC20Capped, AccessControl, Ownable2Step, ERC20Pausable, Re
         Ownable(initialOwner)
     {
         chainIdBound = block.chainid;
-        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch();
         _grantRole(DEFAULT_ADMIN_ROLE, initialOwner);
     }
 
@@ -56,7 +56,7 @@ contract NexToken is ERC20Capped, AccessControl, Ownable2Step, ERC20Pausable, Re
         internal
         override(ERC20Capped, ERC20Pausable)
     {
-        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch();
         super._update(from, to, value);
     }
 

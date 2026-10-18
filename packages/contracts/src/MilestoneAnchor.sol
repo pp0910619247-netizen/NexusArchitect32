@@ -10,7 +10,8 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 ///       every other chain. One record per milestone height, written by the
 ///       quiz-chain node (the owner key) every 1,000 mined blocks.
 contract MilestoneAnchor is Ownable2Step, Pausable {
-    uint256 public constant AMOY_CHAIN_ID = 80002;
+    /// @notice Polygon Amoy testnet chain ID (80002) - this contract is testnet-only
+uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
 
     struct Milestone {
         bytes32 milestoneHash;
@@ -48,7 +49,7 @@ contract MilestoneAnchor is Ownable2Step, Pausable {
 
     constructor(address initialOwner) Ownable(initialOwner) {
         chainIdBound = block.chainid;
-        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_AMOY_CHAIN_ID) revert ChainMismatch();
     }
 
     /// @notice Anchors one quiz-chain milestone (owner = the node's wallet).
@@ -66,7 +67,7 @@ contract MilestoneAnchor is Ownable2Step, Pausable {
         uint256 spanBlocks,
         uint256 totalCumulativeWork
     ) external onlyOwner whenNotPaused {
-        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_AMOY_CHAIN_ID) revert ChainMismatch();
         if (blockHeight == 0 || blockHeight % 1_000 != 0) revert InvalidHeight();
         if (milestoneHash == bytes32(0)) revert InvalidMilestoneHash();
         if (spanBlocks != blockHeight) revert MilestoneMismatch();

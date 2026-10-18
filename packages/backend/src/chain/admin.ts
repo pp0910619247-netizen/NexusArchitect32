@@ -5,8 +5,8 @@ import { canonicalJson, randomActionId, sha256Hex } from './hash.js';
 import type { AdminAction, AdminQuestionInput, ChainAnswerKey } from './types.js';
 
 export interface AdminConfig {
-  /** Admin username (default `admin`). */
-  readonly username?: string;
+  /** Admin username. */
+  readonly username: string;
   /** Admin password. Only its scrypt hash is persisted. */
   readonly password: string;
   /** Directory for admin state (hashed credential + session store). */
@@ -39,7 +39,10 @@ export class AdminConsole {
   readonly #sessions = new Map<string, AdminSession>();
 
   constructor(config: AdminConfig, sessionTtlMs = 12 * 60 * 60 * 1000) {
-    this.#username = config.username ?? 'admin';
+    if (config.username === undefined || config.username === null || config.username.length === 0) {
+      throw new Error('ADMIN_USERNAME must be set to a non-empty string');
+    }
+    this.#username = config.username;
     this.#password = config.password;
     this.#dataDir = config.dataDir;
     this.#sessionTtlMs = sessionTtlMs;

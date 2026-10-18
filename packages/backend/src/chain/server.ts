@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { AdminConsole } from './admin.js';
 import type { QuizChain } from './quiz-chain.js';
 import { getDiscipline } from './disciplines.js';
+import { enOptionsForPublicQuestion } from './quiz-bank.js';
 import type { PublicQuestion } from './types.js';
 import { pickWinner } from './winner.js';
 
@@ -20,7 +21,7 @@ export interface ChainApiOptions {
   readonly totalCumulativeWork?: () => string;
 }
 
-/** Formats a question for the Thai-first UI. */
+/** Formats a question for the Thai-first UI (EN options derived for display). */
 export function formatQuestionTh(question: PublicQuestion): Record<string, unknown> {
   const discipline = safeDiscipline(question.discipline);
   return {
@@ -32,6 +33,8 @@ export function formatQuestionTh(question: PublicQuestion): Record<string, unkno
     promptTh: question.prompt.th,
     promptEn: question.prompt.en,
     options: question.options,
+    // Display-only: derived from the public bank, never stored on chain.
+    optionsEn: enOptionsForPublicQuestion(question),
     contentHash: question.contentHash,
   };
 }
@@ -145,8 +148,9 @@ export async function buildChainApi(options: ChainApiOptions): Promise<FastifyIn
   });
 
   app.post('/api/answer', async (request, reply) => {
-    const body = request.body as { blockHeight?: number; miner?: string; choice?: number } | null;
-    if (!body || typeof body.blockHeight !== 'number' || typeof body.choice !== 'number' || typeof body.miner !== 'string' || body.miner.trim().length === 0) {
+    const body = request.body as { blockHeight?: number; miner?: string; choice?: number; secret?: string } | null;
+    if (!body || typeof body.blockHeight !== 'number' || typeof body.choice !== 'number' || typeof body.miner !== 'string' || body.miner.trim().length === 0
+      || (body.secret !== undefined && (typeof body.secret !== 'string' || body.secret.length < 16))) {
       return reply.code(400).send({ error: 'INVALID_ANSWER_INPUT' });
     }
     try {
@@ -154,8 +158,11 @@ export async function buildChainApi(options: ChainApiOptions): Promise<FastifyIn
       // whether it is right while the block is still open — otherwise a miner
       // could submit all four choices and learn the key before the reveal
       // (the owner's rule: the AI must reason to the answer, not to a letter).
-      // Correctness becomes public only with the sealed block (`GET /api/blocks/:height`).
-      const answer = chain.submitAnswer({ blockHeight: body.blockHeight, miner: body.miner, choice: body.choice });
+      // The chain accepts only the first answer per miner per block (an
+      // identical retry is idempotent), so the four-choice attack dies at the
+      // server too. Correctness becomes public only with the sealed block
+      // (`GET /api/blocks/:height`).
+      const answer = chain.submitAnswer({ blockHeight: body.blockHeight, miner: body.miner, choice: body.choice, secret: body.secret });
       return {
         ok: true,
         accepted: true,

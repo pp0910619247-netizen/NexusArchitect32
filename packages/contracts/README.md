@@ -15,7 +15,7 @@ forge coverage --ir-minimum --report summary
 `script/Deploy.s.sol` accepts only Polygon Amoy (`chainId 80002`). Copy `.env.example` to an ignored `.env`, provide an Amoy deployment key and recipient addresses, then run:
 
 ```bash
-forge script script/Deploy.s.sol:Deploy --rpc-url $AMOY_RPC_URL --broadcast
+forge script script/Deploy.s.sol:Deploy --rpc-url $POLYGON_AMOY_RPC_URL --broadcast
 ```
 
 Never commit a private key. This package is testnet-only and does not support mainnet deployment.
@@ -33,7 +33,7 @@ Deploy เฉพาะไมล์สโตนแองเคอร์ (แย�
 ```bash
 cd packages/contracts
 cp .env.example .env   # ใส่ PRIVATE_KEY (wallet กระเป๋าเดียวกับที่โหนดใช้ anchor)
-forge script script/DeployMilestoneAnchor.s.sol:DeployMilestoneAnchor --rpc-url $AMOY_RPC_URL --broadcast
+forge script script/DeployMilestoneAnchor.s.sol:DeployMilestoneAnchor --rpc-url $POLYGON_AMOY_RPC_URL --broadcast
 # คัดลอก address ที่พิมพ์ออกมาไปวางใน ANCHOR_CONTRACT_ADDRESS ของ packages/backend
 ```
 

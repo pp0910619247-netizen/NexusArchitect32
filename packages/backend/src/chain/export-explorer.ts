@@ -22,6 +22,7 @@ import { loadEnvFile } from '../env.js';
 
 loadEnvFile();
 import { getDiscipline } from './disciplines.js';
+import { enOptionsForPublicQuestion } from './quiz-bank.js';
 import type { QuizBlock } from './types.js';
 import { pickWinner } from './winner.js';
 import type { QuizExplorerBlock } from '@nexus/indexer';
@@ -45,6 +46,7 @@ function safeDiscipline(id: string): Disciplines {
 function toQuizExplorerBlock(block: QuizBlock): QuizExplorerBlock {
   const discipline = safeDiscipline(block.question.discipline);
   const winner = pickWinner(block.answers);
+  const optionsEn = enOptionsForPublicQuestion(block.question);
   return {
     height: block.height,
     blockHash: block.hash as `0x${string}`,
@@ -62,10 +64,13 @@ function toQuizExplorerBlock(block: QuizBlock): QuizExplorerBlock {
     promptTh: block.question.prompt.th,
     promptEn: block.question.prompt.en,
     options: [...block.question.options],
+    optionsEn,
     contentHash: block.question.contentHash as `0x${string}`,
     revealedAnswerIndex: block.revealedAnswerIndex,
     revealedAnswerText:
       block.revealedAnswerIndex === null ? null : (block.question.options[block.revealedAnswerIndex] ?? null),
+    revealedAnswerTextEn:
+      block.revealedAnswerIndex === null || optionsEn === null ? null : (optionsEn[block.revealedAnswerIndex] ?? null),
     answerCommitment: (block.answerCommitment ?? null) as `0x${string}` | null,
     totalAnswers: block.answers.length,
     correctAnswers: block.answers.filter((answer) => answer.correct).length,

@@ -14,7 +14,7 @@ import { createMilestoneAnchor, MILESTONE_ANCHOR_ABI } from './anchor.js';
  *    reach (the 100k bank tops out at height 100,000) so it can never
  *    collide with a real milestone — then reads it back.
  *
- * Env: ANCHOR_CONTRACT_ADDRESS, ANCHOR_PRIVATE_KEY, optional AMOY_RPC_URL.
+ * Env: ANCHOR_CONTRACT_ADDRESS, ANCHOR_PRIVATE_KEY, optional POLYGON_AMOY_RPC_URL.
  * Run: pnpm --filter @nexus/backend build && pnpm --filter @nexus/backend anchor:smoke
  */
 
@@ -42,7 +42,7 @@ console.log(`[smoke] wallet: ${anchor.walletAddress} (chainId ${anchor.chainId})
 
 const { createPublicClient, http } = await import('viem');
 const { polygonAmoy } = await import('viem/chains');
-const publicClient = createPublicClient({ chain: polygonAmoy, transport: http(process.env.AMOY_RPC_URL?.trim() || undefined) });
+const publicClient = createPublicClient({ chain: polygonAmoy, transport: http(process.env.POLYGON_AMOY_RPC_URL?.trim() || undefined) });
 const balance = await publicClient.getBalance({ address: anchor.walletAddress as `0x${string}` });
 console.log(`[smoke] balance: ${formatEther(balance)} POL`);
 if (balance === 0n) {

@@ -24,7 +24,8 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 ///       `block.chainid != 80002`. There is no mainnet path in this contract.
 contract QuizQuestionSet is Ownable2Step, Pausable, ReentrancyGuard {
     /// @notice Polygon Amoy testnet chain id. Nothing else is accepted.
-    uint256 public constant AMOY_CHAIN_ID = 80002;
+    /// @notice Polygon Amoy testnet chain ID (80002) - this contract is testnet-only
+uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
 
     /// @notice Fixed choice count per item (the bank is 4-option multiple choice).
     uint256 public constant OPTION_COUNT = 4;
@@ -120,11 +121,11 @@ contract QuizQuestionSet is Ownable2Step, Pausable, ReentrancyGuard {
     ///        never a key that holds real funds (see packages/contracts/README.md).
     constructor(address initialOwner) Ownable(initialOwner) {
         chainIdBound = block.chainid;
-        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch(block.chainid);
+        if (block.chainid != POLYGON_AMOY_CHAIN_ID) revert ChainMismatch(block.chainid);
     }
 
     modifier onlyAmoy() {
-        if (block.chainid != AMOY_CHAIN_ID) revert ChainMismatch(block.chainid);
+        if (block.chainid != POLYGON_AMOY_CHAIN_ID) revert ChainMismatch(block.chainid);
         _;
     }
 

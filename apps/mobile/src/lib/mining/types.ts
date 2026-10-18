@@ -28,6 +28,12 @@ export interface QuizQuestionView {
   readonly promptTh: string;
   readonly promptEn: string;
   readonly options: readonly string[];
+  /**
+   * English option texts, index-aligned with `options` (display-only data
+   * derived from the public bank). Empty when the node has no EN available —
+   * the UI then falls back to the Thai options.
+   */
+  readonly optionsEn: readonly string[];
 }
 
 /** Result of posting one answer (`POST /api/answer`).
@@ -36,6 +42,21 @@ export interface QuizQuestionView {
 export type AnswerOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly kind: 'rejected' | 'network' | 'error' };
+
+/** Optional identity material for a submission (server blind commitment). */
+export interface SubmitAnswerOptions {
+  /** Stable miner id (wallet address preferred). Falls back to a device default. */
+  readonly miner?: string;
+  /** Blinding secret (≥16 chars); a fresh random one is generated when absent. */
+  readonly secret?: string;
+  /** Called with the commitment material once the node accepted the answer. */
+  readonly onCommitted?: (info: {
+    readonly blockHeight: number;
+    readonly choice: number;
+    readonly secret: string;
+    readonly commitmentHash: string | null;
+  }) => void;
+}
 
 /** Bridge to the quiz-chain node for status + question + answer traffic. */
 export interface QuizChainDataSource {
@@ -47,8 +68,13 @@ export interface QuizChainDataSource {
    */
   fetchCurrentQuestion(): Promise<QuizQuestionView | null>;
   /**
-   * Submits the chosen option for the given block height. Throws on network
-   * errors; returns `ok: false` when the node rejected the answer.
+   * Submits the chosen option for the given block height. `options` carries
+   * the miner identity and the blinding material (see SubmitAnswerOptions).
+   * Throws on network errors; returns `ok: false` when the node rejected.
    */
-  submitAnswer(blockHeight: number, choice: number): Promise<AnswerOutcome>;
+  submitAnswer(
+    blockHeight: number,
+    choice: number,
+    options?: SubmitAnswerOptions,
+  ): Promise<AnswerOutcome>;
 }

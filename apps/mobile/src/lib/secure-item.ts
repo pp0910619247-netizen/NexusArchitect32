@@ -48,6 +48,10 @@ export async function secureSet(key: string, value: string): Promise<void> {
     if (store === null) {
       throw new Error(`secure storage unavailable for ${key}`);
     }
+    // Web-only fallback (localStorage has no OS-level protection). Native
+    // builds — the shipped targets — always use Keychain/Keystore and never
+    // reach this path; keep the warning loud for local web debugging.
+    console.warn(`secure-item: falling back to localStorage for "${key}" (web only)`);
     store.setItem(key, value);
   }
 }

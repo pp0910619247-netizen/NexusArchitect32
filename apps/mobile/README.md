@@ -16,6 +16,15 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
 2. คัดลอก `apps/mobile/.env.example` → `apps/mobile/.env` แล้วใส่ URL โหนด (เช่น `EXPO_PUBLIC_QUIZ_CHAIN_URL=http://192.168.1.10:4100`) — ต้องรีสตาร์ต `expo start` หลังแก้ .env
 3. เปิดแอป → แท็บ "ขุด" → กด "เริ่มขุด" → เลือกคำตอบ → โหนดบันทึกคำตอบและตอบกลับว่า **รับแล้ว** เท่านั้น (ข้อความไทย/อังกฤษตามภาษาแอป)
 
+พฤติกรรมการส่งคำตอบ (hardening รอบ 2026-10-17):
+- ทุกคำขอมี timeout 10 วินาที (`AbortController`) — โหนดค้างไม่ทำให้แอปค้าง
+- แนบ `secret` แบบ blind commitment (48 hex, สุ่มในเครื่อง); commitment hash ที่โหนดคืนมาถูกเก็บใน
+  SecureStore (`nexus_answer_commitments`, สูงสุด 100 รายการ) — อยู่บนเครื่องเท่านั้น ไม่ sync ขึ้น server
+- miner identity เลือกตอนกดส่ง: wallet (EIP-55, canonical) → `google:<id>` → ค่า default ของไคลเอนต์ `'expo-app'`
+- กันกดซ้ำ/แก้คำตอบ: ระหว่าง `submitting`/`submitted` ปุ่มถูกปิด และโหนดฝั่ง server ตอบ 409 `ALREADY_ANSWERED`
+  เมื่อ miner เดิมเปลี่ยน choice ของบล็อกเดิม (ส่ง choice เดิมซ้ำ = idempotent 200)
+- โจทย์โหมด EN ใช้ `optionsEn` เฉพาะเมื่อจำนวนตัวเลือกตรงกับชุดไทย (index ตรงกัน) — EN ไม่แสดงตัวเลือกภาษาไทย
+
 > **Oracle-closed โดยตั้งใจ (AGENTS.md §4):** โหนดจะไม่บอกว่าคำตอบถูกหรือผิดขณะบล็อกยังเปิดอยู่
 > มิฉะนั้นผู้ขุดยิงครบ 4 ตัวเลือกแล้วรู้คำตอบก่อนเวลาได้ ผลจริงปรากฏเมื่อบล็อกถูกปิดผนึก (ดูที่ Block Explorer
 > หรือ `GET /api/blocks/:height`) สัญญาฝั่งแอปคือ `AnswerOutcome = { ok: true } | { ok: false, kind }`

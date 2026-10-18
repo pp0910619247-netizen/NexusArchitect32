@@ -12,10 +12,14 @@ import { SectionCard } from '@/components/section-card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { getSetting } from '@/lib/db';
+import { isValidEip55, normalizeAddress } from '@/lib/eip55';
 import { formatNex } from '@/lib/format';
 import { chainUrlFromEnv, createQuizChainClient } from '@/lib/mining/chain-client';
 import { resolveFeedbackKey } from '@/lib/mining/feedback';
 import { useMining } from '@/lib/mining/use-mining';
+import { WALLET_SETTING_KEY } from '@/lib/wallet-flow';
+import { useAuth } from '@/providers/auth-provider';
 import { useTranslation } from '@/providers/language-provider';
 
 const SESSION_KEYS = {
@@ -45,6 +49,7 @@ function rewardForHeight(height: number | null): bigint | null {
 
 export default function MiningScreen() {
   const { t, lang } = useTranslation();
+  const { user } = useAuth();
 
   // The node URL is configured once per app launch (env → .env; see
   // .env.example). `null` keeps every state honest: offline hints only.
@@ -69,14 +74,34 @@ export default function MiningScreen() {
 
   const isMiningActive = mining.sessionStatus !== 'idle';
   const rewardWei = rewardForHeight(mining.summary?.openHeight ?? null);
-  const canAnswer = mining.question !== null && isMiningActive && mining.answerStatus !== 'submitting';
+  const canAnswer =
+    mining.question !== null &&
+    isMiningActive &&
+    mining.answerStatus !== 'submitting' &&
+    mining.answerStatus !== 'submitted';
+  // Options in the app language; index-aligned with the answer the node graded.
+  // Thai remains the fallback when a node has no EN texts yet.
+  const displayOptions =
+    mining.question !== null &&
+    lang === 'en' &&
+    mining.question.optionsEn.length === mining.question.options.length
+      ? mining.question.optionsEn
+      : (mining.question?.options ?? []);
 
   const choose = (choice: number) => {
     if (!canAnswer) {
       return;
     }
     setChosenIndex(choice);
-    void mining.choose(choice);
+    void (async () => {
+      // Resolve the miner identity at submit time so a wallet saved after
+      // this screen mounted is used immediately. The wallet wins; the Google
+      // account (opaque id) is the fallback; the client default is last.
+      const stored = await getSetting(WALLET_SETTING_KEY).catch(() => null);
+      const wallet = stored !== null && isValidEip55(stored) ? normalizeAddress(stored) : null;
+      const miner = wallet ?? (user !== null ? `google:${user.id}` : undefined);
+      await mining.choose(choice, miner);
+    })();
   };
 
   const nodeStatusKey: TranslationKey =
@@ -193,7 +218,7 @@ export default function MiningScreen() {
               </ThemedText>
             </View>
             <ThemedText type="smallBold">{t('mining.chooseAnswer')}</ThemedText>
-            {question.options.map((option, index) => {
+            {displayOptions.map((option, index) => {
               const isSelected = chosenIndex === index;
               return (
                 <PressableOption

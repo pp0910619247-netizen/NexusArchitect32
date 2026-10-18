@@ -1,12 +1,26 @@
 import { useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTranslation } from '@/providers/language-provider';
 
-const EXPLORER_URL = 'https://nex32scan.vercel.app';
+const DEFAULT_EXPLORER_URL = 'https://nexusarchitect.online';
+
+/**
+ * Explorer origin the WebView stays inside. Overridable for local/preview
+ * testing via `EXPO_PUBLIC_EXPLORER_URL`; the production default is the live
+ * Nexus Architect explorer. Metro only inlines static `process.env.X` reads.
+ */
+function resolveExplorerUrl(): string {
+  const fromEnv = process.env.EXPO_PUBLIC_EXPLORER_URL;
+  const candidate =
+    fromEnv !== undefined && fromEnv.trim().length > 0 ? fromEnv.trim() : DEFAULT_EXPLORER_URL;
+  return candidate.replace(/\/+$/, '');
+}
+
+const EXPLORER_URL = resolveExplorerUrl();
 
 export default function ExplorerScreen() {
   const { t, lang } = useTranslation();
@@ -17,6 +31,19 @@ export default function ExplorerScreen() {
   const [loading, setLoading] = useState(true);
 
   const explorerUrl = `${EXPLORER_URL}/${lang}`;
+
+  const isAllowedUrl = (url: string): boolean =>
+    url === 'about:blank' || url === EXPLORER_URL || url.startsWith(`${EXPLORER_URL}/`);
+
+  const onShouldStartLoadWithRequest = (request: { url: string }): boolean => {
+    if (isAllowedUrl(request.url)) {
+      return true;
+    }
+    // Anything outside the explorer belongs to the system browser, not the
+    // in-app WebView (dApps, block explorers, links inside problem texts…).
+    void Linking.openURL(request.url).catch(() => undefined);
+    return false;
+  };
 
   const onNavigationStateChange = (navState: { canGoBack: boolean; canGoForward: boolean }) => {
     setCanGoBack(navState.canGoBack);
@@ -105,7 +132,9 @@ export default function ExplorerScreen() {
           onLoadError={onLoadError}
           javaScriptEnabled={true}
           domStorageEnabled={true}
-          mixedContentMode={Platform.OS === 'android' ? 'always' : 'never'}
+          mixedContentMode="never"
+          originWhitelist={['https://*']}
+          onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
           scalesPageToFit={true}
           allowsFullscreenVideo={true}
           mediaPlaybackRequiresUserAction={false}

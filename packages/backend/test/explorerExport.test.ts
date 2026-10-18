@@ -3,6 +3,7 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { exportExplorerSnapshot, latestAnswers, summarizeChain } from '../src/chain/export-explorer.js';
+import { buildQuestion } from '../src/chain/quiz-bank.js';
 import type { ChainAnswer, QuizBlock } from '../src/chain/types.js';
 
 /** Minimal sealed block fixture — only the fields the exporter reads. */
@@ -168,5 +169,38 @@ describe('explorer snapshot export', () => {
     expect(written.quizBlocks[0]).toMatchObject({ height: 1, winnerMiner: '0xfast', winnerAnsweredAt: 1_500 });
     // Edge: a block where nobody answered correctly has no winner at all.
     expect(written.quizBlocks[1]).toMatchObject({ height: 2, winnerMiner: null, winnerAnsweredAt: null });
+  });
+
+  it('derives display-only EN options for bank-backed blocks (Thai fallback for foreign ids)', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'nexus-export-en-'));
+    const q = buildQuestion(7);
+    const base = block({ height: 8, timestamp: 1_000, attempts: 3 });
+    const bankBacked: QuizBlock = {
+      ...base,
+      question: {
+        id: q.id,
+        discipline: q.discipline,
+        difficulty: q.difficulty,
+        prompt: q.prompt,
+        options: q.options,
+        contentHash: q.contentHash,
+      },
+      revealedAnswerIndex: 2,
+    };
+    // A foreign (non-bank) block must not get guessed EN text.
+    const foreign = block({ height: 9, timestamp: 2_000, attempts: 3 });
+    await writeFile(
+      path.join(dir, 'blocks.jsonl'),
+      `${[bankBacked, foreign].map((entry) => JSON.stringify(entry)).join('\n')}\n`,
+      'utf8',
+    );
+    await exportExplorerSnapshot({ chainDataDir: dir, outFile: path.join(dir, 'out.json') });
+    const written = JSON.parse(await readFile(path.join(dir, 'out.json'), 'utf8')) as {
+      quizBlocks: { options: string[]; optionsEn: string[] | null; revealedAnswerTextEn: string | null }[];
+    };
+    expect(written.quizBlocks[0]!.optionsEn).toEqual([...q.optionsEn]);
+    expect(written.quizBlocks[0]!.revealedAnswerTextEn).toBe(q.optionsEn[2]);
+    expect(written.quizBlocks[1]!.optionsEn).toBeNull();
+    expect(written.quizBlocks[1]!.revealedAnswerTextEn).toBeNull();
   });
 });

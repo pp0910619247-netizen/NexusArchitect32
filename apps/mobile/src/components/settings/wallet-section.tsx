@@ -7,12 +7,10 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { getSetting, setSetting } from '@/lib/db';
 import { isValidEip55, normalizeAddress } from '@/lib/eip55';
-import { nextWalletSaveStep, resolveConfirmedWallet } from '@/lib/wallet-flow';
+import { nextWalletSaveStep, resolveConfirmedWallet, WALLET_SETTING_KEY } from '@/lib/wallet-flow';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/providers/language-provider';
 import type { TranslationKey } from '@nexus/shared';
-
-const WALLET_SETTING = 'wallet_address';
 
 type ConfirmStep = 'idle' | 'confirm1' | 'confirm2';
 
@@ -32,7 +30,7 @@ export function WalletSection() {
   const [flashKey, setFlashKey] = useState<TranslationKey | null>(null);
 
   useEffect(() => {
-    void getSetting(WALLET_SETTING).then((stored) => {
+    void getSetting(WALLET_SETTING_KEY).then((stored) => {
       if (stored !== null && isValidEip55(stored)) {
         setCurrent(normalizeAddress(stored));
       }
@@ -40,7 +38,7 @@ export function WalletSection() {
   }, []);
 
   const persist = (canonical: string) => {
-    void setSetting(WALLET_SETTING, canonical)
+    void setSetting(WALLET_SETTING_KEY, canonical)
       .then(() => {
         setCurrent(canonical);
         setDraft('');

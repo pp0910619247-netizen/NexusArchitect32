@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { TranslationKey } from '@nexus/shared';
@@ -6,8 +6,8 @@ import type { TranslationKey } from '@nexus/shared';
 import { ActionButton } from '@/components/action-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { restoreGoogleUser, signInWithGoogle, signOutFromGoogle } from '@/lib/auth/google-sign-in';
-import type { GoogleUserInfo } from '@/lib/auth/google-sign-in';
+import { signInWithGoogle } from '@/lib/auth/google-sign-in';
+import { useAuth } from '@/providers/auth-provider';
 import { useTranslation } from '@/providers/language-provider';
 
 /**
@@ -15,26 +15,13 @@ import { useTranslation } from '@/providers/language-provider';
  */
 export function GoogleSignInBanner() {
   const { t } = useTranslation();
-  const [user, setUser] = useState<GoogleUserInfo | null>(null);
-  const [checked, setChecked] = useState(false);
+  const auth = useAuth();
   const [busy, setBusy] = useState(false);
   const [flashKey, setFlashKey] = useState<TranslationKey | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const restored = await restoreGoogleUser();
-      if (!cancelled) {
-        if (restored !== null) {
-          setUser(restored);
-        }
-        setChecked(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // One source of truth: the session lives in the auth provider (which also
+  // backs the sign-in gate in the root layout).
+  const user = auth.user;
+  const checked = !auth.isLoading;
 
   const signIn = () => {
     if (busy) return;
@@ -44,7 +31,7 @@ export function GoogleSignInBanner() {
       setBusy(false);
       switch (outcome.status) {
         case 'success':
-          setUser(outcome.user);
+          void auth.signIn(outcome.user);
           break;
         case 'not_configured':
           setFlashKey('settings.google.notConfigured');
@@ -62,9 +49,8 @@ export function GoogleSignInBanner() {
   };
 
   const signOut = () => {
-    setUser(null);
     setFlashKey(null);
-    void signOutFromGoogle();
+    void auth.signOut();
   };
 
   return (

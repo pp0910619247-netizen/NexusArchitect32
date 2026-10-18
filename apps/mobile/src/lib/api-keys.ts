@@ -113,8 +113,8 @@ const ENDPOINTS: Readonly<Record<ProviderId, ProviderEndpoint>> = {
     extract: extractDataIds,
   },
   gemini: {
-    url: (apiKey) => `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
-    headers: () => ({}),
+    url: () => 'https://generativelanguage.googleapis.com/v1beta/models',
+    headers: (apiKey) => ({ 'x-goog-api-key': apiKey }),
     extract: extractGeminiNames,
   },
 };
