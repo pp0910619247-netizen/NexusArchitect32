@@ -1,7 +1,8 @@
 # NEX32SCAN
 
-Block explorer for the Nexus Architect **knowledge chain** (Polygon Amoy testnet only).
+Block explorer for the Nexus Architect **knowledge chain** (target network: Polygon mainnet, chain 137).
 Next.js 14 App Router + TypeScript + TailwindCSS, Thai/English UI, read-only.
+Contract addresses stay empty until a real mainnet deployment — see `src/lib/chain-contracts.ts`.
 
 ## Run
 
@@ -61,6 +62,48 @@ feed from the same source:
 Reward figures on the block/token pages come from `@nexus/shared` (`getBlockRewardWei`,
 `splitBlockReward`) — the same locked constants the contracts use, so the explorer can
 never display a reward the chain would not schedule.
+
+## Snapshots, signing and bake
+
+The explorer serves the newest exported snapshot. The full local pipeline is:
+
+```bash
+# 1) export from the quiz-chain node (writes packages/.chain-data/explorer-snapshot.json)
+pnpm --filter @nexus/backend chain:export
+
+# 2) bake it into the app (copies JSON → src/generated/explorer-snapshot.json)
+pnpm --filter @nexus/nex32scan bake:snapshot
+
+# 3) build/serve
+pnpm --filter @nexus/nex32scan build
+```
+
+`next.config.mjs` inlines the baked file as `BAKED_SNAPSHOT_JSON`; the file is committed
+so a cloud build without `.chain-data/` keeps serving it.
+
+### Signed snapshots (Ed25519)
+
+Signing is optional and lives on the **export/signing side**:
+
+| Variable | Side | Meaning |
+| --- | --- | --- |
+| `SNAPSHOT_SIGNING_KEY` | export / signing machine only | 32-byte Ed25519 private key, 64 hex chars. Never put it on the web host or in the build environment. |
+| `NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY` | web build (baked into the bundle by Next.js) | 32-byte Ed25519 public key, 64 hex chars. Set it before `next build` when the baked snapshot is signed. |
+
+How the explorer treats a snapshot (`src/lib/explorer.ts`):
+
+- **No signature fields** → served unchanged (legacy + current exports are unsigned).
+- **Any signature field present** → the whole snapshot must verify against
+  `NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY` (`verifySnapshot` in `@nexus/indexer`). A tampered
+  payload or a missing/mismatched key is rejected with a console warning and the page
+  falls back to an empty snapshot — it never throws and never crashes a page.
+- The signature covers `latestBlockHeight`, `impactTreasuryWei`, `blocks`, `proposals`
+  and `quizBlocks` (canonical JSON; `signature`, `signedAt`, `publicKey` are excluded).
+
+The `chain:export` script currently writes unsigned snapshots; signing is a separate
+step that must set `SNAPSHOT_SIGNING_KEY` and call `signSnapshot` before baking. Until a
+real mainnet deployment is broadcast the contract registry (`src/lib/chain-contracts.ts`)
+stays empty and the UI shows the pending state — no testnet addresses, no placeholders.
 
 ## Design (warm cream + brand gold)
 

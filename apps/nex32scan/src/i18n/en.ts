@@ -6,9 +6,9 @@ export const en = {
   search: 'Search',
   searchPlaceholder: 'Block height, address, or transaction hash',
   searchHint: 'Block height, address, commitment hash, or words from a question',
-  testnet: 'TESTNET — Token transfers are not available yet',
-  siteTagline: 'Knowledge-chain explorer · Polygon Amoy testnet',
-  footerNote: 'NEX32SCAN is a testnet-only explorer. NEX has no market value.',
+  networkNotice: 'MAINNET — Polygon PoS · chain 137 · contract deployment pending',
+  siteTagline: 'Knowledge-chain explorer · Polygon mainnet (chain 137)',
+  footerNote: 'NEX32SCAN is a read-only explorer. NEX is not trading and has no market value.',
   dataSourceLive: 'Live node',
   dataSourceSnapshot: 'Baked snapshot',
   updatedAt: 'Updated',
@@ -87,7 +87,7 @@ export const en = {
   rewardPool: 'Correct co-miner pool (60%)',
   rewardEra: 'Halving era {era} · blocks {from}–{to}',
   rewardOutsideEra: 'Outside the Genesis Era (blocks 1–10,000) — no reward is scheduled.',
-  scheduledNote: 'Figures come from the locked tokenomics schedule; Amoy does not pay NEX.',
+  scheduledNote: 'Figures come from the locked tokenomics schedule; rewards are paid only after the contracts are deployed on Polygon mainnet.',
   cadenceNote: 'One question per hour — the next block opens right after this one is sealed',
   winnerLine: 'Winner this block',
   winnerNote: 'Fastest correct answer takes 40% of the reward left after the Impact Treasury.',
@@ -101,7 +101,7 @@ export const en = {
 
   // --- token page ---------------------------------------------------------
   tokenomics: 'Tokenomics',
-  tokenPlaceholder: 'Token transfers — Coming after mainnet',
+  tokenPlaceholder: 'Token transfers — enabled after the mainnet contract deployment',
   totalSupply: 'Total supply',
   allocation: 'Allocation',
   allocMining: 'Mining',
@@ -117,7 +117,7 @@ export const en = {
   blocksColumn: 'Blocks',
   perBlockColumn: 'Per block',
   eraTotalColumn: 'Era total',
-  tokenNote: 'Testnet only — every figure is derived from the locked tokenomics constants.',
+  tokenNote: 'Mainnet target — every figure is derived from the locked tokenomics constants; contract deployment is pending.',
 
   // --- address / search ---------------------------------------------------
   addressHistory: 'Mining history',
@@ -158,7 +158,7 @@ export const en = {
   unitHour: 'hr',
   unitDay: 'days',
   api: 'API',
-  landingTestnetBadge: 'Testnet · Polygon Amoy · chain 80002',
+  landingNetworkBadge: 'Polygon PoS mainnet · chain 137 · contracts pending',
   landingTagline: 'Mine knowledge. Shape impact.',
   landingDescription: 'Nexus Architect turns answering real questions into a sealed, provable chain — with a private on-device AI twin and an Impact Treasury that funds what matters.',
   landingExplorer: 'Open explorer',
@@ -185,6 +185,6 @@ export const en = {
   landingProductMobile: 'Mobile app',
   landingProductMobileText: 'Chat, mining and the Memory Book on iOS and Android.',
   landingProductContracts: 'Smart contracts',
-  landingProductContractsText: 'Solidity 0.8.24, Foundry-tested, Amoy-ready.',
-  landingFooter: 'Testnet only — NEX has no market value and is not offered for sale.',
+  landingProductContractsText: 'Solidity 0.8.24, Foundry-tested, mainnet-ready.',
+  landingFooter: 'Read-only explorer — NEX is not trading and is not offered for sale.',
 } as const;

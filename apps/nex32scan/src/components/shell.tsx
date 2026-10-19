@@ -150,7 +150,7 @@ export function ErrorState({ title, hint }: { title: string; hint?: string }) {
 }
 
 /**
- * Explorer chrome: header with search, the chain-wide stat bar, the testnet
+ * Explorer chrome: header with search, the chain-wide stat bar, the network
  * notice, and the footer. Server component — the stat bar reads the same
  * request-memoized status the pages use, and hides itself when there is no
  * data at all instead of printing zeros as facts.
@@ -266,7 +266,7 @@ export async function Shell({ lang, children }: { lang: Lang; children: ReactNod
 
       <div className="mx-auto max-w-7xl px-4 py-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-stone-700">
-          <span>{t.testnet}</span>
+          <span>{t.networkNotice}</span>
           <span className="flex items-center gap-3">
             <span className="text-stone-500">{live ? t.dataSourceLive : t.dataSourceSnapshot}</span>
             {live ? <AutoRefresh seconds={15} label={fill(t.autoRefresh, { seconds: 15 })} /> : null}

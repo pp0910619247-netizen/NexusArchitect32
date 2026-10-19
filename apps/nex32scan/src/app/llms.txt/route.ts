@@ -12,8 +12,8 @@ export async function GET(): Promise<Response> {
   const snapshot = await (await indexer()).snapshot();
   const blocks = (snapshot.quizBlocks ?? []).slice(-20).reverse();
   const lines = [
-    '# NEX32SCAN — Nexus Architect knowledge-chain explorer (testnet)',
-    '# Rules for agents: read-only data; NEX has no market value; answers appear only after reveal.',
+    '# NEX32SCAN — Nexus Architect knowledge-chain explorer (Polygon mainnet, chain 137)',
+    '# Rules for agents: read-only data; NEX is not trading; contract deployment is pending; answers appear only after reveal.',
     '',
     '## Network',
     `- latest block: ${snapshot.stats.latestBlockHeight}`,
@@ -31,7 +31,7 @@ export async function GET(): Promise<Response> {
     '- GET /api/answers?limit=20 — newest answers',
     '- GET /api/search?q= — block / address / tx resolution',
     '',
-    '## Tokenomics (locked, testnet)',
+    '## Tokenomics (locked)',
     '- supply 21,000,000 NEX; Genesis Era blocks 1-10,000 = 2,100,000 NEX; initial reward 1,051 NEX; halve every 1,000 blocks',
     '- per-block: 10% Impact Treasury first, then 40% fastest-correct winner / 60% correct co-miners',
   ];

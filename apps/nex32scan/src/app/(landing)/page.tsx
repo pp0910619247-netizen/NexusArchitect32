@@ -57,7 +57,7 @@ export default function Home() {
       <main>
         <section className="mx-auto max-w-6xl px-4 pb-16 pt-16 text-center sm:pt-24">
           <span className="inline-block rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
-            {t.landingTestnetBadge}
+            {t.landingNetworkBadge}
           </span>
           <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-bold tracking-tight text-stone-900 sm:text-5xl">
             {t.landingTagline}

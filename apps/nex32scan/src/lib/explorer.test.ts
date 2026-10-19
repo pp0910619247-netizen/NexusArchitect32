@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { signSnapshot, type FileEventSnapshot } from '@nexus/indexer';
 
 /**
  * `src/lib/explorer.ts` chooses which chain source the whole deployment reads
@@ -14,12 +15,17 @@ const TOUCHED_ENV = [
   'INDEXER_SNAPSHOT_PATH',
   'BAKED_SNAPSHOT_JSON',
   'EXPLORER_RUNTIME_JSON',
+  'SNAPSHOT_SIGNING_KEY',
+  'NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY',
 ] as const;
 const ORIGINAL_ENV = new Map(TOUCHED_ENV.map((key) => [key, process.env[key]]));
+
+const SIGNING_KEY = '11'.repeat(32); // 32 bytes, valid hex
 
 afterEach(() => {
   globalThis.fetch = ORIGINAL_FETCH;
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.resetModules();
   for (const key of TOUCHED_ENV) {
     const original = ORIGINAL_ENV.get(key);
@@ -117,6 +123,14 @@ const BAKED_SNAPSHOT = JSON.stringify({
     },
   ],
 });
+
+/** Signs the baked fixture with the test signing key (env restored by afterEach). */
+async function signBakedSnapshot(): Promise<{ json: string; publicKey: string }> {
+  process.env.SNAPSHOT_SIGNING_KEY = SIGNING_KEY;
+  const unsigned = JSON.parse(BAKED_SNAPSHOT) as unknown as Omit<FileEventSnapshot, 'signature' | 'signedAt' | 'publicKey'>;
+  const signed = await signSnapshot(unsigned);
+  return { json: JSON.stringify(signed), publicKey: signed.publicKey! };
+}
 
 describe('remoteApiUrl', () => {
   it('is undefined outside a configured deployment', async () => {
@@ -335,5 +349,87 @@ describe('hybrid adapter (live node with baked fallback)', () => {
     stubNode({});
 
     await expect((await indexer()).getQuizBlock(9)).resolves.toBeUndefined();
+  });
+});
+
+describe('signed snapshot verification', () => {
+  it('serves a baked snapshot whose signature verifies', async () => {
+    const { json, publicKey } = await signBakedSnapshot();
+    const { indexer } = await freshExplorer({
+      BAKED_SNAPSHOT_JSON: json,
+      NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY: publicKey,
+    });
+
+    const block = await (await indexer()).getQuizBlock(9);
+
+    expect(block).toMatchObject({ height: 9, miner: 'baked-miner' });
+    await expect((await indexer()).stats()).resolves.toMatchObject({ latestBlockHeight: 9 });
+  });
+
+  it('falls back to an EMPTY snapshot and warns when a signed snapshot is tampered', async () => {
+    const { json, publicKey } = await signBakedSnapshot();
+    const tampered = JSON.parse(json) as { quizBlocks: { miner: string }[] };
+    tampered.quizBlocks[0]!.miner = 'mallory';
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const { indexer } = await freshExplorer({
+      BAKED_SNAPSHOT_JSON: JSON.stringify(tampered),
+      NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY: publicKey,
+    });
+    const explorer = await indexer();
+
+    // No throw: the pages keep rendering, just without the untrusted data.
+    await expect(explorer.getQuizBlock(9)).resolves.toBeUndefined();
+    await expect(explorer.stats()).resolves.toMatchObject({ latestBlockHeight: 0 });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('snapshot'), expect.anything());
+  });
+
+  it('drops a signed snapshot when no verification key is configured', async () => {
+    const { json } = await signBakedSnapshot();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const { indexer } = await freshExplorer({ BAKED_SNAPSHOT_JSON: json });
+
+    await expect((await indexer()).getQuizBlock(9)).resolves.toBeUndefined();
+  });
+
+  it('keeps serving unsigned snapshots unchanged (legacy export)', async () => {
+    const { indexer } = await freshExplorer({ BAKED_SNAPSHOT_JSON: BAKED_SNAPSHOT });
+
+    const block = await (await indexer()).getQuizBlock(9);
+
+    expect(block?.miner).toBe('baked-miner');
+  });
+
+  it('treats explicit null signature fields as unsigned (legacy export)', async () => {
+    const withNulls = JSON.stringify({
+      ...(JSON.parse(BAKED_SNAPSHOT) as Record<string, unknown>),
+      signature: null,
+      signedAt: null,
+      publicKey: null,
+    });
+    const { indexer } = await freshExplorer({ BAKED_SNAPSHOT_JSON: withNulls });
+
+    const block = await (await indexer()).getQuizBlock(9);
+
+    expect(block?.miner).toBe('baked-miner');
+  });
+
+  it('verifies a signed snapshot that omits the optional quizBlocks field', async () => {
+    process.env.SNAPSHOT_SIGNING_KEY = SIGNING_KEY;
+    // Sign-time canonical JSON omits absent optional fields; the explorer must
+    // verify the stored payload before applying its own `quizBlocks: []` default.
+    const signed = await signSnapshot({
+      latestBlockHeight: 3,
+      impactTreasuryWei: '0',
+      blocks: {},
+      proposals: [],
+    });
+    const { indexer } = await freshExplorer({
+      BAKED_SNAPSHOT_JSON: JSON.stringify(signed),
+      NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY: signed.publicKey!,
+    });
+
+    await expect((await indexer()).stats()).resolves.toMatchObject({ latestBlockHeight: 3 });
   });
 });

@@ -48,7 +48,19 @@ async function rawSnapshot(raw: string): Promise<FileEventSnapshot> {
   if (!raw) return EMPTY_EVENT_SNAPSHOT;
   try {
     const parsed = JSON.parse(raw) as Partial<FileEventSnapshot>;
-    const snapshot: FileEventSnapshot = {
+    // Snapshots exported before signing existed carry no signature fields and
+    // keep working unchanged. Any present signature field makes the snapshot
+    // signed (explicit nulls count as absent): all three are then required,
+    // and verification failure drops the payload (the page renders an empty
+    // snapshot instead of crashing).
+    const signed = Boolean(parsed.signature || parsed.signedAt || parsed.publicKey);
+    if (signed) {
+      // Verify exactly what was stored — sign-time canonical JSON omits absent
+      // optional fields (e.g. `quizBlocks`), so the defaults applied below
+      // must not run before verification.
+      await verifySnapshot(parsed as FileEventSnapshot);
+    }
+    return {
       latestBlockHeight: Number(parsed.latestBlockHeight ?? 0),
       impactTreasuryWei: String(parsed.impactTreasuryWei ?? '0'),
       blocks: parsed.blocks ?? {},
@@ -58,12 +70,8 @@ async function rawSnapshot(raw: string): Promise<FileEventSnapshot> {
       signedAt: parsed.signedAt,
       publicKey: parsed.publicKey,
     };
-    // If the snapshot has signature fields, verify them.
-    if (snapshot.signature && snapshot.signedAt && snapshot.publicKey) {
-      await verifySnapshot(snapshot);
-    }
-    return snapshot;
-  } catch {
+  } catch (error) {
+    console.warn('Rejected an invalid or tampered explorer snapshot — serving an empty snapshot:', error);
     return EMPTY_EVENT_SNAPSHOT;
   }
 }

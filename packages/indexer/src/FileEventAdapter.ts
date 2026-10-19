@@ -6,13 +6,34 @@ import type {
   IndexedProposal,
   QuizExplorerBlock,
 } from './types.js';
-import { sign, getPublicKey, verify } from '@noble/ed25519';
+import { signAsync, getPublicKeyAsync, verifyAsync } from '@noble/ed25519';
 
 /**
  * Ed25519 signing and verification for FileEventSnapshot.
  * Private key: 32 bytes (64 hex chars) from SNAPSHOT_SIGNING_KEY env var.
  * Public key: 32 bytes (64 hex chars) from NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY env var.
+ *
+ * Only the async noble API is used: @noble/ed25519 v3 keeps its synchronous
+ * methods disabled unless a SHA-512 implementation is injected, so `sign`,
+ * `verify` and `getPublicKey` would throw at runtime here.
  */
+
+const HEX_32_BYTES = /^[0-9a-fA-F]{64}$/;
+const HEX_64_BYTES = /^[0-9a-fA-F]{128}$/;
+
+/** Decodes an already-validated hex string into bytes. */
+function hexToBytes(hex: string): Uint8Array {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+/** Lowercase hex encoding (the form stored in the snapshot). */
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 /** Signed snapshot includes Ed25519 signature and metadata. */
 export interface FileEventSnapshot {
@@ -48,25 +69,20 @@ function canonicalSnapshot(snapshot: Omit<FileEventSnapshot, 'signature' | 'sign
  */
 export async function signSnapshot(snapshot: Omit<FileEventSnapshot, 'signature' | 'signedAt' | 'publicKey'>): Promise<FileEventSnapshot> {
   const privateKeyHex = process.env.SNAPSHOT_SIGNING_KEY;
-  if (!privateKeyHex || privateKeyHex.length !== 64) {
+  if (!privateKeyHex || !HEX_32_BYTES.test(privateKeyHex)) {
     throw new Error('SNAPSHOT_SIGNING_KEY must be a 64-character hex string (32 bytes)');
   }
-  const privateKey = new Uint8Array(32);
-  for (let i = 0; i < 32; i++) {
-    privateKey[i] = parseInt(privateKeyHex.slice(i * 2, i * 2 + 2), 16);
-  }
+  const privateKey = hexToBytes(privateKeyHex);
 
   const message = new TextEncoder().encode(canonicalSnapshot(snapshot));
-  const signature = await sign(message, privateKey);
-  const signatureHex = Array.from(signature, (b) => b.toString(16).padStart(2, '0')).join('');
-  const publicKey = await getPublicKey(privateKey);
-  const publicKeyHex = Array.from(publicKey, (b) => b.toString(16).padStart(2, '0')).join('');
+  const signature = await signAsync(message, privateKey);
+  const publicKey = await getPublicKeyAsync(privateKey);
 
   return {
     ...snapshot,
-    signature: signatureHex,
+    signature: bytesToHex(signature),
     signedAt: Date.now(),
-    publicKey: publicKeyHex,
+    publicKey: bytesToHex(publicKey),
   };
 }
 
@@ -76,30 +92,30 @@ export async function signSnapshot(snapshot: Omit<FileEventSnapshot, 'signature'
  */
 export async function verifySnapshot(snapshot: FileEventSnapshot): Promise<Omit<FileEventSnapshot, 'signature' | 'signedAt' | 'publicKey'>> {
   const expectedPublicKeyHex = process.env.NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY;
-  if (!expectedPublicKeyHex || expectedPublicKeyHex.length !== 64) {
+  if (!expectedPublicKeyHex || !HEX_32_BYTES.test(expectedPublicKeyHex)) {
     throw new Error('NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY must be a 64-character hex string (32 bytes)');
   }
   if (!snapshot.signature || !snapshot.publicKey || !snapshot.signedAt) {
     throw new Error('Snapshot is missing signature, publicKey, or signedAt');
   }
-  if (snapshot.publicKey !== expectedPublicKeyHex) {
+  if (!HEX_64_BYTES.test(snapshot.signature)) {
+    throw new Error('Snapshot signature must be a 128-character hex string (64 bytes)');
+  }
+  if (!HEX_32_BYTES.test(snapshot.publicKey)) {
+    throw new Error('Snapshot publicKey must be a 64-character hex string (32 bytes)');
+  }
+  // Hex case carries no meaning — compare normalized so an uppercase key still matches.
+  if (snapshot.publicKey.toLowerCase() !== expectedPublicKeyHex.toLowerCase()) {
     throw new Error(`Snapshot public key mismatch: expected ${expectedPublicKeyHex}, got ${snapshot.publicKey}`);
   }
 
-  const publicKey = new Uint8Array(32);
-  for (let i = 0; i < 32; i++) {
-    publicKey[i] = parseInt(expectedPublicKeyHex.slice(i * 2, i * 2 + 2), 16);
-  }
-
-  const signature = new Uint8Array(64);
-  for (let i = 0; i < 64; i++) {
-    signature[i] = parseInt(snapshot.signature.slice(i * 2, i * 2 + 2), 16);
-  }
+  const publicKey = hexToBytes(expectedPublicKeyHex);
+  const signature = hexToBytes(snapshot.signature);
 
   const { signature: _sig, signedAt: _at, publicKey: _pk, ...unsigned } = snapshot;
   const message = new TextEncoder().encode(canonicalSnapshot(unsigned));
 
-  const valid = await verify(signature, message, publicKey);
+  const valid = await verifyAsync(signature, message, publicKey);
   if (!valid) {
     throw new Error('Snapshot signature verification failed');
   }

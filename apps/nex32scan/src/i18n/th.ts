@@ -6,9 +6,9 @@ export const th = {
   search: 'ค้นหา',
   searchPlaceholder: 'ความสูงบล็อก ที่อยู่ หรือแฮชธุรกรรม',
   searchHint: 'ความสูงบล็อก ที่อยู่ commitment หรือคำในโจทย์',
-  testnet: 'เทสเน็ต — ยังไม่มีการโอนโทเคน',
-  siteTagline: 'สำรวจเชนความรู้ · เทสเน็ต Polygon Amoy',
-  footerNote: 'NEX32SCAN เป็น explorer สำหรับเทสเน็ตเท่านั้น NEX ไม่มีมูลค่าตลาด',
+  networkNotice: 'เมนเน็ต — Polygon PoS · chain 137 · รอการ deploy สัญญา',
+  siteTagline: 'สำรวจเชนความรู้ · Polygon เมนเน็ต (chain 137)',
+  footerNote: 'NEX32SCAN เป็น explorer แบบอ่านอย่างเดียว NEX ยังไม่ซื้อขายและไม่มีมูลค่าตลาด',
   dataSourceLive: 'โหนดสด',
   dataSourceSnapshot: 'สแนปชอตที่อบไว้',
   updatedAt: 'อัปเดต',
@@ -87,7 +87,7 @@ export const th = {
   rewardPool: 'กองทุนผู้ร่วมขุดที่ตอบถูก (60%)',
   rewardEra: 'ยุค halving ที่ {era} · บล็อก {from}–{to}',
   rewardOutsideEra: 'นอกช่วง Genesis Era (บล็อก 1–10,000) — ไม่มีรางวัลตามตาราง',
-  scheduledNote: 'ตัวเลขมาจากตาราง tokenomics ที่ล็อกไว้ — เทสเน็ต Amoy ยังไม่จ่าย NEX จริง',
+  scheduledNote: 'ตัวเลขมาจากตาราง tokenomics ที่ล็อกไว้ — รางวัลจะจ่ายหลัง deploy สัญญาบน Polygon เมนเน็ตเท่านั้น',
   cadenceNote: 'หนึ่งคำถามต่อชั่วโมง — บล็อกถัดไปเปิดทันทีที่บล็อกนี้ปิดผนึก',
   winnerLine: 'ผู้ชนะของบล็อกนี้',
   winnerNote: 'ผู้ตอบถูกเร็วที่สุดรับ 40% ของรางวัลหลังหักกองทุนผลกระทบ',
@@ -101,7 +101,7 @@ export const th = {
 
   // --- token page ---------------------------------------------------------
   tokenomics: 'โทเคโนมิกส์',
-  tokenPlaceholder: 'การโอนโทเคน — พร้อมหลัง mainnet',
+  tokenPlaceholder: 'การโอนโทเคน — เปิดใช้หลัง deploy สัญญาบนเมนเน็ต',
   totalSupply: 'อุปทานทั้งหมด',
   allocation: 'การจัดสรร',
   allocMining: 'การขุด',
@@ -117,7 +117,7 @@ export const th = {
   blocksColumn: 'ช่วงบล็อก',
   perBlockColumn: 'ต่อบล็อก',
   eraTotalColumn: 'รวมในยุค',
-  tokenNote: 'เทสเน็ตเท่านั้น — ทุกตัวเลขคำนวณจากค่าคงที่ tokenomics ที่ล็อกไว้',
+  tokenNote: 'เป้าหมายเมนเน็ต — ทุกตัวเลขคำนวณจากค่าคงที่ tokenomics ที่ล็อกไว้ และยังรอการ deploy สัญญา',
 
   // --- address / search ---------------------------------------------------
   addressHistory: 'ประวัติการขุด',
@@ -158,7 +158,7 @@ export const th = {
   unitHour: 'ชั่วโมง',
   unitDay: 'วัน',
   api: 'API',
-  landingTestnetBadge: 'เทสเน็ต · Polygon Amoy · chain 80002',
+  landingNetworkBadge: 'Polygon PoS เมนเน็ต · chain 137 · รอ deploy สัญญา',
   landingTagline: 'ขุดความรู้ สร้างผลกระทบ',
   landingDescription: 'Nexus Architect เปลี่ยนการตอบคำถามจริงให้เป็นเชนที่ปิดผนึกและพิสูจน์ได้ — พร้อม AI ฝาแฝดส่วนตัวที่เก็บข้อมูลบนเครื่อง และกองทุนผลกระทบที่สนับสนุนสิ่งที่สำคัญ',
   landingExplorer: 'เปิดเอ็กซ์พลอเรอร์',
@@ -185,6 +185,6 @@ export const th = {
   landingProductMobile: 'แอพมือถือ',
   landingProductMobileText: 'แชต ขุด และสมุดความทรงจำบน iOS และ Android',
   landingProductContracts: 'สมาร์ทคอนแทร็กต์',
-  landingProductContractsText: 'Solidity 0.8.24 เทสด้วย Foundry พร้อม Amoy',
-  landingFooter: 'เทสเน็ตเท่านั้น — NEX ไม่มีมูลค่าตลาดและไม่ได้เสนอขาย',
+  landingProductContractsText: 'Solidity 0.8.24 เทสด้วย Foundry พร้อมสำหรับเมนเน็ต',
+  landingFooter: 'explorer แบบอ่านอย่างเดียว — NEX ยังไม่ซื้อขายและไม่ได้เสนอขาย',
 };

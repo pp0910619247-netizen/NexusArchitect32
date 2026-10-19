@@ -22,7 +22,7 @@ import {
  * - Proceeds split 50% DEX liquidity lock / 50% Dev Treasury (AGENTS.md §4).
  *
  * Prices are `bigint` micro-USD (1 USD = 1_000_000) so nothing is ever a
- * float. USD figures are a testnet-preview proposal, not an offer.
+ * float. USD figures are a pre-launch proposal, not an offer.
  */
 
 /** Micro-USD scale: 1 USD = 1_000_000 micro. */

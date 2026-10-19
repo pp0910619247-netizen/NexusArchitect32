@@ -28,6 +28,28 @@
 > เพื่อให้หน้า home / impact / token ถูก prerender เป็น static ไม่กลายเป็น serverless function
 > ส่วนตอน runtime (โหนด 4100 ในเครื่อง) ยังอ่านสดตามปกติ
 
+## สแนปชอตแบบเซ็นชื่อ (Ed25519) — ทางเลือก
+
+สแนปชอตที่ export แนบฟิลด์ `signature` / `signedAt` / `publicKey` ได้ (ลงนาม Ed25519
+ด้วย `signSnapshot` ใน `@nexus/indexer`) ตัว explorer จะตรวจลายเซ็นทุกครั้งที่อ่าน
+(ดู `src/lib/explorer.ts`); สแนปชอตที่ไม่มีฟิลด์ลายเซ็นทำงานเหมือนเดิมทุกประการ
+
+| env | ฝั่งที่ตั้ง | ความหมาย |
+|---|---|---|
+| `SNAPSHOT_SIGNING_KEY` | เครื่องที่ export/เซ็นเท่านั้น | private key 32 ไบต์ (hex 64 ตัว) — **ห้ามตั้งบน Vercel หรือเครื่องที่ build เว็บ** |
+| `NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY` | ตอน `next build` ของเว็บ | public key 32 ไบต์ (hex 64 ตัว) — Next ฝังเข้า bundle ตอน build |
+
+ขั้นตอน (bake):
+
+1. **export** — `pnpm --filter @nexus/backend chain:export` (ปัจจุบันยังไม่เซ็น; ถ้าจะเซ็น
+   ให้เซ็นไฟล์ snapชอตด้วย `signSnapshot` โดยตั้ง `SNAPSHOT_SIGNING_KEY` เฉพาะบนเครื่องนี้)
+2. **bake** — `pnpm --filter @nexus/nex32scan bake:snapshot` คัด JSON ทั้งก้อน (รวมฟิลด์ลายเซ็น)
+   เข้า `src/generated/explorer-snapshot.json`
+3. **build** — ตั้ง `NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY=<public key ที่คู่กับ signing key>` ก่อน
+   `pnpm --filter @nexus/nex32scan build` (บน Vercel ให้เพิ่มใน Environment Variables)
+4. ถ้าไม่ตั้ง verify key ตอน build หรือข้อมูลถูกแก้ → explorer แสดงสแนปชอตว่าง + เขียน warning
+   (ไม่ throw หน้าเว็บไม่ล่ม) — ปัจจุบันสแนปชอตยังไม่เซ็น จึงไม่ต้องตั้ง env ใด ๆ
+
 ## วิธี deploy (ใช้คำสั่งนี้เท่านั้น)
 
 ```bash
@@ -96,6 +118,6 @@ npx vercel deploy --prod --yes
 - ข้อมูลบนคลาวด์ = สแนปชอต ณ ตอน deploy (ไม่ใช่สดจากโหนดที่บ้าน) — อัปเดตด้วยการ export + bake + deploy ใหม่
   สแนปชอตมี `status` (สถิติทั้งเชน), `recentAnswers` (50 รายการล่าสุด) และ `quizBlocks[].answers`
   ดังนั้นตาราง Latest answers / คำตอบในบล็อกจึงแสดงได้แม้ไม่มีโหนด — ถ้าเชนยังไม่มีคำตอบจริง ตารางจะขึ้น "ยังไม่มีข้อมูล" (ตามจริง)
-- ป้ายบนแถบเทสต์เน็ตจะเขียนว่า "โหนดสด" ต่อเมื่ออ่านโหนดสำเร็จจริงเท่านั้น (ตั้ง env ไว้แต่โหนดล่ม = "สแนปชอตที่อบไว้" + ไม่มี auto-refresh)
+- ป้ายเครือข่าย (network notice) จะเขียนว่า "โหนดสด" ต่อเมื่ออ่านโหนดสำเร็จจริงเท่านั้น (ตั้ง env ไว้แต่โหนดล่ม = "สแนปชอตที่อบไว้" + ไม่มี auto-refresh)
 - ถ้าต้องการสดจริง: เปิด tunnel (ngrok/Cloudflare) แล้วตั้ง env `QUIZ_CHAIN_API_URL` บน Vercel → โหมด hybrid อัตโนมัติ
 - Hobby plan ไม่มี persistent disk จึงต้องอบสแนปชอตแบบนี้
