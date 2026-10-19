@@ -180,6 +180,7 @@ export const en = {
   'auth.signInRequired': 'Please sign in to continue',
   'auth.signingIn': 'Signing in...',
   'auth.error': 'Sign in failed. Please try again.',
+  'auth.continueWithGoogle': 'Continue with Google',
   'networkNotice': 'Quiz network: project-hosted · On-chain anchoring: Polygon mainnet',
   'chat.persona': 'AI Persona',
   'chat.notConfigured': 'AI not configured. Add an API key in Settings.',

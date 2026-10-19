@@ -22,6 +22,10 @@ export interface ThemePalette {
   readonly border: HexColor;
   readonly text: HexColor;
   readonly textSecondary: HexColor;
+  /** Brand gold fill for primary buttons/bars; pair with `accentSolidText`. */
+  readonly accentSolid: HexColor;
+  /** Ink colour rendered on `accentSolid` (navy; AA-checked in tests). */
+  readonly accentSolidText: HexColor;
   readonly accent: HexColor;
   readonly accentText: HexColor;
   readonly success: HexColor;
@@ -30,20 +34,22 @@ export interface ThemePalette {
   readonly info: HexColor;
 }
 
-/** Dark-first palette (default). */
+/** Dark-first palette (default) — brand navy + gold. */
 export const darkPalette = {
-  background: '#0B0B10',
-  surface: '#14141C',
-  surfaceRaised: '#1E1E28',
-  border: '#2E2E3D',
+  background: '#0A0E17',
+  surface: '#141B28',
+  surfaceRaised: '#1F2A3D',
+  border: '#232F42',
   text: '#F5F3EE',
-  textSecondary: '#B0B4BA',
-  accent: '#FFAB00',
-  accentText: '#1A1200',
+  textSecondary: '#A8B3C4',
+  accentSolid: '#F59E0B',
+  accentSolidText: '#0A0E17',
+  accent: '#F59E0B',
+  accentText: '#0A0E17',
   success: '#34D399',
   warning: '#FFB020',
   danger: '#F87171',
-  info: '#60A5FA',
+  info: '#38BDF8',
 } as const satisfies ThemePalette;
 
 /** Light palette (warm cream, matches explorer chrome). */
@@ -54,6 +60,8 @@ export const lightPalette = {
   border: '#E7E0CE',
   text: '#1C1917',
   textSecondary: '#6B6259',
+  accentSolid: '#F59E0B',
+  accentSolidText: '#0A0E17',
   accent: '#B45309',
   accentText: '#FFFFFF',
   success: '#047857',

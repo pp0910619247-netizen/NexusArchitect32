@@ -181,6 +181,7 @@ export const th: Readonly<Record<TranslationKey, string>> = {
   'auth.signInRequired': 'กรุณาเข้าสู่ระบบเพื่อดำเนินการต่อ',
   'auth.signingIn': 'กำลังเข้าสู่ระบบ...',
   'auth.error': 'เข้าสู่ระบบล้มเหลว กรุณาลองใหม่',
+  'auth.continueWithGoogle': 'ดำเนินการต่อด้วย Google',
   'networkNotice': 'เครือข่าย quiz ของโปรเจกต์ · บันทึกหลักฐานบนเชนที่ Polygon mainnet',
   'chat.persona': 'บุคลิก AI',
   'chat.notConfigured': 'ยังไม่ตั้งค่า AI ใส่ API key ใน Settings',

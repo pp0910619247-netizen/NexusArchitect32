@@ -1,6 +1,15 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * Mobile app palette — brand gold theme (docs/UI-BRAND-DESIGN.md §2/§4).
+ *
+ * Values mirror the shared `@nexus/shared` design tokens. New components can
+ * read `NexusThemes` (re-exported below) directly; `Colors` stays the legacy
+ * shape consumed by `useTheme()`/`ThemedText`/`ThemedView` and keeps
+ * `ThemeColor` parsing unchanged.
+ *
+ * Rules:
+ * - Gold `#F59E0B` (`accentSolid`) is a *fill* on light backgrounds; use
+ *   `accentSolidText` (navy) for the label on top of it.
+ * - `accent` is the text-safe variant: `#B45309` on cream, gold on navy.
  */
 
 import '@/global.css';
@@ -9,34 +18,34 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-    border: '#E0E1E6',
-    accent: '#ffab00',
-    textInverse: '#ffffff',
+    text: '#1C1917',
+    background: '#FAF6EC',
+    backgroundElement: '#FFFFFF',
+    backgroundSelected: '#F3EEDF',
+    textSecondary: '#6B6259',
+    border: '#E7E0CE',
+    accent: '#B45309',
+    textInverse: '#FFFFFF',
+    accentSolid: '#F59E0B',
+    accentSolidText: '#0A0E17',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-    border: '#2E3135',
-    accent: '#ffab00',
-    textInverse: '#000000',
+    text: '#F5F3EE',
+    background: '#0A0E17',
+    backgroundElement: '#141B28',
+    backgroundSelected: '#1F2A3D',
+    textSecondary: '#A8B3C4',
+    border: '#232F42',
+    accent: '#F59E0B',
+    textInverse: '#0A0E17',
+    accentSolid: '#F59E0B',
+    accentSolidText: '#0A0E17',
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
-/**
- * Nex32 shared tokens (PHASE 2). `Colors` above stays untouched to avoid
- * visual regressions; new components should read `NexusThemes` +
- * `NexusSpacing` from `@nexus/shared` design tokens instead.
- */
+/** Shared design tokens (PHASE 2) — source of truth for new components. */
 export { palettes as NexusThemes, spacing as NexusSpacing, radii as NexusRadii } from '@nexus/shared';
 
 export const Fonts = Platform.select({

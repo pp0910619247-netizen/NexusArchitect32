@@ -25,11 +25,11 @@ export function ActionButton({ label, onPress, disabled = false, tone = 'primary
       disabled={disabled}
       style={({ pressed }) => [
         styles.base,
-        { backgroundColor: tone === 'primary' ? theme.backgroundSelected : theme.background },
+        { backgroundColor: tone === 'primary' ? theme.accentSolid : theme.background },
         (pressed || disabled) && styles.dimmed,
       ]}
     >
-      <ThemedText type="small" themeColor={tone === 'primary' ? 'text' : 'textSecondary'}>
+      <ThemedText type="small" themeColor={tone === 'primary' ? 'accentSolidText' : 'textSecondary'}>
         {label}
       </ThemedText>
     </Pressable>

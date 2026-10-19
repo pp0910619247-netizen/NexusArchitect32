@@ -75,7 +75,7 @@ node apps/nex32scan/scripts/generate-brand-assets.mjs
 | `assets/images/android-icon-monochrome.png` | 1024 | themed icon (silhouette ขาว) |
 | `assets/images/splash-icon.png` | 1024 | splash (พื้นหลัง navy ตั้งใน `app.json`) |
 | `assets/images/favicon.png` | 96 | favicon ของ web build |
-| `assets/icon.png` | 384 | โลโก้หน้า sign-in (แสดง 96px → 4x) |
+| `assets/mark.png` | 512 | โลโก้ภาพหน้า sign-in (โปร่งใส, แสดง 120px → ~4x) |
 
 `src/lib/app-config-assets.test.ts` กันไฟล์อ้างอิงใน `app.json` หายไป/ซ้ำกัน/กลับมาเป็น
 art ของเทมเพลต Expo ที่ถูกลบแล้ว

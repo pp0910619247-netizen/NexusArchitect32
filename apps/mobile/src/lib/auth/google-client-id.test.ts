@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   runAsync: vi.fn(),
@@ -17,6 +17,7 @@ vi.mock('expo-sqlite', () => ({
 
 const {
   GOOGLE_CLIENT_ID_SETTING,
+  STORED_CLIENT_ID_TIMEOUT_MS,
   clearStoredGoogleClientId,
   clientIdProjectNumber,
   loadStoredGoogleClientId,
@@ -99,5 +100,36 @@ describe('on-device store', () => {
     mocks.runAsync.mockResolvedValue(undefined);
     await clearStoredGoogleClientId();
     expect(mocks.runAsync.mock.calls[0]?.[2]).toBe('');
+  });
+});
+
+describe('resolveGoogleClientId', () => {
+  const previousEnv = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+
+  afterEach(() => {
+    if (previousEnv === undefined) {
+      delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+    } else {
+      process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = previousEnv;
+    }
+  });
+
+  it('keeps the stored value when it resolves before the timeout (happy path)', async () => {
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = '9999999999-baked.apps.googleusercontent.com';
+    mocks.getFirstAsync.mockResolvedValueOnce({ value: VALID });
+    await expect(resolveGoogleClientId()).resolves.toBe(VALID);
+  });
+
+  it('falls back to the build-time value when the stored read never settles (edge)', async () => {
+    vi.useFakeTimers();
+    try {
+      process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = VALID;
+      mocks.getFirstAsync.mockReturnValue(new Promise(() => undefined)); // hangs forever
+      const pending = resolveGoogleClientId();
+      await vi.advanceTimersByTimeAsync(STORED_CLIENT_ID_TIMEOUT_MS);
+      await expect(pending).resolves.toBe(VALID);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

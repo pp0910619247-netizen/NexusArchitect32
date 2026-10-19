@@ -108,9 +108,11 @@ export default function ChatScreen() {
           accessibilityLabel={t('chat.send')}
           onPress={send}
           disabled={!canSend}
-          style={[styles.sendButton, !canSend && styles.disabled]}
+          style={[styles.sendButton, { backgroundColor: theme.accentSolid }, !canSend && styles.disabled]}
         >
-          <ThemedText type="smallBold">{chat.sending ? '…' : t('chat.send')}</ThemedText>
+          <ThemedText type="smallBold" themeColor="accentSolidText">
+            {chat.sending ? '…' : t('chat.send')}
+          </ThemedText>
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -161,7 +163,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 2,
     borderRadius: Spacing.two,
-    backgroundColor: '#3c87f7',
   },
   disabled: {
     opacity: 0.5,

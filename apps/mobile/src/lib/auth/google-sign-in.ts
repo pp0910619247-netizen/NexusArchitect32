@@ -5,10 +5,10 @@ import { secureDelete, secureGet, secureSet } from '../secure-item';
 /**
  * Google Sign-In via expo-auth-session (authorization-code + PKCE).
  *
- * The OAuth flow is fully wired but stays in the "not configured" state
- * until a real web client ID is provided through
- * `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (see `.env.example`) — no secret or
- * client ID is ever hard-coded or committed.
+ * The client ID is a **public identifier**, not a secret: it is baked into
+ * release builds at build time via `.env` / `eas.json` (see
+ * `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`), and may be overridden on-device from
+ * Settings. No client secret exists anywhere in this app.
  */
 
 WebBrowser.maybeCompleteAuthSession();

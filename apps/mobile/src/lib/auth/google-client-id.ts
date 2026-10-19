@@ -46,11 +46,36 @@ export async function clearStoredGoogleClientId(): Promise<void> {
 }
 
 /**
- * Stored value wins over the build-time value: what the owner typed in Settings
- * is always the freshest decision.
+ * How long `resolveGoogleClientId` waits for the on-device SQLite read before
+ * falling back to the build-time value. Some web-dev setups leave the
+ * expo-sqlite worker promise pending forever (missing worker asset), which used
+ * to freeze callers; exported so tests can advance fake timers to it.
+ */
+export const STORED_CLIENT_ID_TIMEOUT_MS = 800;
+
+/** Reads the stored value, giving up after `STORED_CLIENT_ID_TIMEOUT_MS`. */
+async function loadStoredGoogleClientIdWithTimeout(): Promise<string | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      loadStoredGoogleClientId(),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), STORED_CLIENT_ID_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
+}
+
+/**
+ * Stored value wins over the build-time value when it resolves in time; a hung
+ * read falls back to the env value instead of blocking sign-in forever.
  */
 export async function resolveGoogleClientId(): Promise<string | null> {
-  return (await loadStoredGoogleClientId()) ?? envGoogleClientId();
+  return (await loadStoredGoogleClientIdWithTimeout()) ?? envGoogleClientId();
 }
 
 /**

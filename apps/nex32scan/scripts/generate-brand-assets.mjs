@@ -10,9 +10,10 @@
  *
  * Outputs (monorepo mode):
  *   apps/nex32scan/public/{logo.png,icon-192.png,apple-touch-icon.png,favicon.ico}
- *   apps/mobile/assets/icon.png                         (192, sign-in mark)
+ *   apps/mobile/assets/mark.png                         (512, transparent sign-in logo)
  *   apps/mobile/assets/images/{icon.png,android-icon-foreground.png,
  *     android-icon-monochrome.png,splash-icon.png,favicon.png}
+ *   apps/mobile/assets/images/signin-bg.png             (1290×2796 navy plate + gold glow)
  *
  * Pure Node (zlib only) so it runs anywhere the repo builds — no native image
  * tooling required. Deterministic: same bytes on every run/platform.
@@ -37,7 +38,12 @@ const INNER = { apexY: OUTER.apexY, baseY: OUTER.baseY, halfW: 16.0 / 192 };
 const DOT = { cx: 130 / 192, cy: 34 / 192, r: 13.5 / 192 };
 /** Centre of the drawn content (pyramid base + dot bounding box). */
 const CONTENT_CY = (DOT.cy + OUTER.baseY) / 2;
-const CONTENT_HALF_W = OUTER.halfW;
+/**
+ * Portrait sign-in backdrop (`signin-bg.png`): navy plate with a soft gold
+ * glow behind the in-app logo. `radiusWidths` is measured in canvas widths
+ * (so the glow stays round on the tall plate); `alpha` is the peak opacity.
+ */
+const GLOW = { cx: 0.5, cy: 0.32, radiusWidths: 0.6, alpha: 0.13 };
 
 // --------------------------------------------------------------- rasteriser -
 const SS = 4; // 4x4 subsamples per pixel
@@ -112,14 +118,22 @@ function encodePng(width, height, rgba) {
 
 // --------------------------------------------------------------- rendering --
 /**
- * @param {number} size square canvas size in px
+ * Rasterises one W×H canvas with 4x4 supersampling.
+ *
+ * @param {number} width canvas width in px
+ * @param {number} height canvas height in px
  * @param {object} opts
- *  - backdrop: 'square' | 'rounded' | 'none'
- *  - scale / tx / ty: design transform; design point p maps to p*scale + t
+ *  - backdrop: 'square' (full-canvas plate) | 'rounded' | 'none'
+ *  - scale: transform for square canvases; design point p maps to p*scale + t
+ *  - scaleX / scaleY: per-axis overrides (default `scale`). On W≠H canvases
+ *    pass a pair with scaleX*width === scaleY*height to keep the mark's aspect.
+ *  - tx / ty: translation in canvas fractions
  *  - monochrome: paint the whole mark in white
+ *  - showMark: set false to render backdrop/glow only
+ *  - glow: { cx, cy, radiusWidths, alpha } soft gold radial glow on the plate
  */
-function render(size, { backdrop, scale, tx, ty, monochrome = false }) {
-  const rgba = Buffer.alloc(size * size * 4);
+function render(width, height, { backdrop, scale, tx, ty, scaleX = scale, scaleY = scale, monochrome = false, showMark = true, glow = null }) {
+  const rgba = Buffer.alloc(width * height * 4);
   const inBackdrop = backdrop === 'rounded'
     ? (x, y) => insideRoundedSquare(x, y, 0.2)
     : backdrop === 'square'
@@ -130,19 +144,21 @@ function render(size, { backdrop, scale, tx, ty, monochrome = false }) {
   const cream = monochrome ? WHITE : CREAM;
   const sky = monochrome ? WHITE : SKY;
 
-  for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
+  for (let py = 0; py < height; py++) {
+    for (let px = 0; px < width; px++) {
       let covBack = 0, covOuter = 0, covInner = 0, covDot = 0;
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
-          const x = (px + (sx + 0.5) / SS) / size;
-          const y = (py + (sy + 0.5) / SS) / size;
+          const x = (px + (sx + 0.5) / SS) / width;
+          const y = (py + (sy + 0.5) / SS) / height;
           if (inBackdrop(x, y)) covBack++;
-          const dx = (x - tx) / scale;
-          const dy = (y - ty) / scale;
-          if (insideTriangle(OUTER, dx, dy)) covOuter++;
-          if (insideTriangle(INNER, dx, dy)) covInner++;
-          if (insideCircle(dx, dy, DOT.cx, DOT.cy, DOT.r)) covDot++;
+          if (showMark) {
+            const dx = (x - tx) / scaleX;
+            const dy = (y - ty) / scaleY;
+            if (insideTriangle(OUTER, dx, dy)) covOuter++;
+            if (insideTriangle(INNER, dx, dy)) covInner++;
+            if (insideCircle(dx, dy, DOT.cx, DOT.cy, DOT.r)) covDot++;
+          }
         }
       }
       const n = SS * SS;
@@ -151,6 +167,19 @@ function render(size, { backdrop, scale, tx, ty, monochrome = false }) {
       const backAlpha = covBack / n;
       if (backAlpha > 0) {
         r = NAVY[0]; g = NAVY[1]; b = NAVY[2]; a = backAlpha;
+      }
+      if (glow && backAlpha > 0) {
+        // Circular gold glow; distance measured in canvas widths so the falloff
+        // stays round on the tall portrait plate. Quadratic falloff to zero.
+        const gx = ((px + 0.5) - glow.cx * width) / width;
+        const gy = ((py + 0.5) - glow.cy * height) / width;
+        const t = Math.max(0, 1 - Math.sqrt(gx * gx + gy * gy) / glow.radiusWidths);
+        const ga = glow.alpha * t * t;
+        if (ga > 0) {
+          r = GOLD[0] * ga + r * (1 - ga);
+          g = GOLD[1] * ga + g * (1 - ga);
+          b = GOLD[2] * ga + b * (1 - ga);
+        }
       }
       // composite helper (source-over with per-shape coverage)
       const over = (colour, coverage) => {
@@ -167,14 +196,14 @@ function render(size, { backdrop, scale, tx, ty, monochrome = false }) {
       over(cream, covInner / n);
       over(sky, covDot / n);
 
-      const o = (py * size + px) * 4;
+      const o = (py * width + px) * 4;
       rgba[o] = Math.round(r);
       rgba[o + 1] = Math.round(g);
       rgba[o + 2] = Math.round(b);
       rgba[o + 3] = Math.round(a * 255);
     }
   }
-  return encodePng(size, size, rgba);
+  return encodePng(width, height, rgba);
 }
 
 // ------------------------------------------------------------------ ICO -----
@@ -211,9 +240,25 @@ const centred = (scale) => ({
   ty: 0.5 - scale * CONTENT_CY,
 });
 
+/**
+ * Portrait sign-in backdrop (`signin-bg.png`): full-canvas navy plate with a
+ * soft gold glow. The brand mark itself is a real `<Image>` in the sign-in
+ * screen (`assets/mark.png`) so `cover` scaling can never crop it away.
+ */
+function renderPortrait(width, height) {
+  return render(width, height, {
+    backdrop: 'square',
+    scale: 1,
+    tx: 0,
+    ty: 0,
+    showMark: false,
+    glow: GLOW,
+  });
+}
+
 /** name -> { dir, file, png } */
 function buildSet() {
-  const mark = (size, opts) => render(size, opts);
+  const mark = (size, opts) => render(size, size, opts);
   const full = (size) => mark(size, { backdrop: 'square', scale: 1, tx: 0, ty: 0 });
   const fg = centred(0.68); // within Android's 66dp safe circle
   const splash = centred(0.94 / 0.698); // tight crop, ~3% padding
@@ -229,7 +274,7 @@ function buildSet() {
       },
     ],
     mobile: [
-      { dir: 'assets', file: 'icon.png', png: full(384) },
+      { dir: 'assets', file: 'mark.png', png: mark(512, { backdrop: 'none', ...centred(1.15) }) },
       { dir: 'assets/images', file: 'icon.png', png: full(1024) },
       {
         dir: 'assets/images',
@@ -247,6 +292,7 @@ function buildSet() {
         png: mark(1024, { backdrop: 'none', ...splash }),
       },
       { dir: 'assets/images', file: 'favicon.png', png: mark(96, { backdrop: 'rounded', ...centred(0.88) }) },
+      { dir: 'assets/images', file: 'signin-bg.png', png: renderPortrait(1290, 2796) },
     ],
   };
 }

@@ -22,7 +22,7 @@ export const LINK_CLASS = 'text-stone-900 underline decoration-amber-400 underli
 const BADGE_TONES = {
   soft: 'bg-stone-100 text-stone-700',
   /** Gold = positive/revealed: milestone, correct answer, winner. */
-  solid: 'bg-amber-700 text-white',
+  solid: 'bg-nex-gold text-nex-gold-ink',
   outline: 'border border-stone-400 bg-white text-stone-700',
   muted: 'bg-stone-200 text-stone-800',
 } as const;

@@ -39,7 +39,7 @@ t('nav.explorer', 'th'); // => 'เอ็กซ์พลอเรอร์'
 ```ts
 import { palettes, fontStacks, spacing, webVitalsBudgets } from '@nexus/shared';
 
-palettes.dark.accent; // => '#FFAB00' (brand amber)
+palettes.dark.accent; // => '#F59E0B' (brand gold, text-safe on navy)
 fontStacks.sans[0]; // => '"IBM Plex Sans Thai"'
 ```
 

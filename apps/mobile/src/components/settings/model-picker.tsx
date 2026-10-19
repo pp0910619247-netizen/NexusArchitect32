@@ -73,12 +73,12 @@ export function ModelPicker({
                 style={[
                   styles.chip,
                   {
-                    backgroundColor: isSelected ? theme.accent : theme.background,
-                    borderColor: isSelected ? theme.accent : theme.border,
+                    backgroundColor: isSelected ? theme.accentSolid : theme.background,
+                    borderColor: isSelected ? theme.accentSolid : theme.border,
                   },
                 ]}
               >
-                <ThemedText type="code" themeColor={isSelected ? 'textInverse' : 'text'}>
+                <ThemedText type="code" themeColor={isSelected ? 'accentSolidText' : 'text'}>
                   {model}
                 </ThemedText>
               </Pressable>

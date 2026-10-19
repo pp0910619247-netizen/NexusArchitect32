@@ -75,7 +75,7 @@ export default async function Page({ params }: { params: { lang: string; height:
                     key={index}
                     className={
                       index === revealed
-                        ? 'rounded bg-amber-700 px-3 py-1.5 text-sm text-white'
+                        ? 'rounded bg-nex-gold px-3 py-1.5 text-sm text-nex-gold-ink'
                         : 'rounded px-3 py-1.5 text-sm text-stone-700'
                     }
                   >

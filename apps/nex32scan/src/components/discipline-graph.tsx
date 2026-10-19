@@ -55,7 +55,7 @@ export function DisciplineGraph({
         return (
           <g key={node.id}>
             <title>{`${lang === 'th' ? node.th : node.en}: ${node.blocks}`}</title>
-            <circle cx={point.x} cy={point.y} r={radius} fill="#FFAB00" opacity={0.85} stroke="#B45309" />
+            <circle cx={point.x} cy={point.y} r={radius} fill="#F59E0B" opacity={0.85} stroke="#B45309" />
             <text x={point.x} y={point.y + radius + 14} textAnchor="middle" fontSize={11} fill="#57534E">
               {node.id}
             </text>

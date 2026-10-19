@@ -125,7 +125,7 @@ export function CommandPalette({
         onClick={() => setOpen(true)}
         aria-label={triggerLabel}
         title={triggerLabel}
-        className="rounded border border-stone-200 px-2 py-1 text-xs text-stone-500 hover:border-amber-400 hover:text-stone-900 focus:outline-2 focus:outline-amber-500"
+        className="rounded border border-stone-200 px-2 py-1 text-xs text-stone-500 hover:border-amber-400 hover:text-stone-900 focus:outline-2 focus:outline-nex-gold"
       >
         {triggerLabel} <kbd className="ml-1 rounded bg-stone-100 px-1 font-mono">⌘K</kbd>
       </button>

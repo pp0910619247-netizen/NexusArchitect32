@@ -9,10 +9,16 @@
       "android": {
         "buildType": "apk"
       },
-      "channel": "preview"
+      "channel": "preview",
+      "env": {
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "87148179267-edb2bou98lsdg0o8k9l1ic4ojpp9futa.apps.googleusercontent.com"
+      }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "87148179267-edb2bou98lsdg0o8k9l1ic4ojpp9futa.apps.googleusercontent.com"
+      }
     }
   },
   "submit": {

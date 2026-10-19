@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus Architect — Brand / Sign-in Design Preview (2026-10-19)</title>
+<style>
+  :root {
+    --navy: #0A0E17; --navy-2: #141B28; --navy-3: #1F2A3D; --navy-line: #232F42;
+    --gold: #F59E0B; --gold-hover: #D97706; --cream: #FFDC82; --sky: #38BDF8;
+    --cream-bg: #FAF6EC; --cream-raised: #F3EEDF; --cream-line: #E7E0CE;
+    --ink: #1C1917; --ink-2: #6B6259; --gold-ink: #0A0E17;
+    --light-text: #F5F3EE; --light-2: #A8B3C4; --light-3: #6E7A8C;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #05070c; color: #E8E6DF; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 26px; margin: 0 0 4px; color: #fff; }
+  .sub { color: #9aa4b5; font-size: 14px; margin-bottom: 34px; }
+  h2 { font-size: 17px; color: var(--cream); margin: 46px 0 14px; border-bottom: 1px solid #1d2635; padding-bottom: 8px; }
+  h2 .n { color: #4b5a70; font-size: 13px; margin-right: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 30px; align-items: flex-start; }
+  .caption { font-size: 12px; color: #8b95a7; margin-top: 10px; max-width: 340px; line-height: 1.55; }
+  .caption b { color: #cfd6e2; }
+
+  /* ---------- phone frame ---------- */
+  .phone { width: 316px; height: 656px; border-radius: 42px; border: 9px solid #1b2231; overflow: hidden; position: relative;
+           box-shadow: 0 26px 60px rgba(0,0,0,.55); display: flex; flex-direction: column; flex: none; }
+  .phone .notch { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 96px; height: 18px; border-radius: 10px; background: #05070c; z-index: 5; }
+
+  /* ---------- sign-in screen ---------- */
+  .signin { background: var(--navy); align-items: center; }
+  .lang { position: absolute; top: 40px; right: 16px; z-index: 6; display: flex; gap: 6px; }
+  .lang span { font-size: 11px; padding: 4px 10px; border-radius: 999px; color: #8b95a7; border: 1px solid #2a3550; }
+  .lang .on { background: rgba(245,158,11,.16); border-color: rgba(245,158,11,.55); color: var(--cream); font-weight: 600; }
+  .markimg { width: 158px; height: 158px; margin-top: 118px; border-radius: 0; }
+  .signin-body { margin-top: 30px; width: 100%; padding: 0 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .signin-title { color: var(--light-text); font-size: 23px; font-weight: 700; letter-spacing: .2px; }
+  .signin-tag { color: var(--light-2); font-size: 12.5px; }
+  .gbtn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; border: 0; border-radius: 13px;
+          background: var(--gold); color: var(--gold-ink); font-size: 14.5px; font-weight: 700; cursor: pointer; }
+  .gbtn:hover { background: var(--gold-hover); }
+  .gicon { width: 20px; height: 20px; border-radius: 50%; background: var(--navy); color: var(--cream); display: inline-flex; align-items: center;
+           justify-content: center; font-size: 12.5px; font-weight: 800; }
+  .signin-note { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: var(--light-3); font-size: 10.5px; line-height: 1.6; }
+
+  /* ---------- app screens ---------- */
+  .applight { background: var(--cream-bg); }
+  .appdark  { background: var(--navy); }
+  .app-h { padding: 44px 16px 10px; font-weight: 700; font-size: 15px; }
+  .applight .app-h { color: var(--ink); border-bottom: 1px solid var(--cream-line); }
+  .appdark .app-h { color: var(--light-text); border-bottom: 1px solid var(--navy-line); }
+  .app-body { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .card { border-radius: 13px; padding: 13px; display: flex; flex-direction: column; gap: 9px; }
+  .applight .card { background: #fff; border: 1px solid var(--cream-line); color: var(--ink); }
+  .appdark  .card { background: var(--navy-2); border: 1px solid var(--navy-line); color: var(--light-text); }
+  .card-t { font-size: 11.5px; font-weight: 700; letter-spacing: .2px; }
+  .applight .card-t { color: var(--ink); } .appdark .card-t { color: var(--light-text); }
+  .kv { display: flex; justify-content: space-between; font-size: 11px; }
+  .applight .kv { color: var(--ink-2); } .appdark .kv { color: var(--light-2); }
+  .kv .ok { color: #1a7f4e; font-weight: 600; } .appdark .kv .ok { color: #34D399; }
+  .gbtn.small { height: 36px; font-size: 12px; border-radius: 9px; }
+  .row2 { display: flex; gap: 8px; }
+  .mbtn { flex: 1; height: 30px; border-radius: 8px; font-size: 11px; cursor: pointer; }
+  .applight .mbtn { background: var(--cream-raised); border: 1px solid var(--cream-line); color: var(--ink); }
+  .appdark  .mbtn { background: var(--navy-3); border: 1px solid var(--navy-line); color: var(--light-text); }
+  .tabs { display: flex; justify-content: space-between; padding: 10px 14px 14px; font-size: 8.5px; }
+  .applight .tabs { border-top: 1px solid var(--cream-line); }
+  .appdark  .tabs { border-top: 1px solid var(--navy-line); }
+  .tabs .t { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tabs .dot { width: 15px; height: 15px; border-radius: 5px; }
+  .applight .tabs .t { color: var(--ink-2); } .appdark .tabs .t { color: var(--light-2); }
+  .applight .tabs .t.on { color: #B45309; font-weight: 700; } .applight .tabs .t.on .dot { background: #B45309; }
+  .appdark  .tabs .t.on { color: var(--gold); font-weight: 700; } .appdark  .tabs .t.on .dot { background: var(--gold); }
+  .applight .tabs .dot { background: #d8cfba; } .appdark .tabs .dot { background: #2c3a51; }
+
+  /* ---------- palette ---------- */
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #18202e; }
+  th { color: #8b95a7; font-weight: 600; font-size: 12px; }
+  .sw { display: inline-block; width: 20px; height: 20px; border-radius: 5px; vertical-align: -5px; margin-right: 8px; border: 1px solid rgba(255,255,255,.14); }
+  code { background: #101725; padding: 1px 6px; border-radius: 5px; font-size: 12px; color: #cfd6e2; }
+  td .why { color: #8b95a7; font-size: 12px; }
+
+  /* ---------- browser mock ---------- */
+  .browser { width: 480px; border-radius: 12px; overflow: hidden; border: 1px solid #232e42; flex: none; box-shadow: 0 18px 44px rgba(0,0,0,.5); }
+  .browser .bar { height: 26px; background: #131a28; display: flex; align-items: center; gap: 5px; padding: 0 10px; }
+  .browser .bar i { width: 8px; height: 8px; border-radius: 50%; background: #2c3a51; display: block; }
+  .web { padding: 18px; }
+  .web.old { background: #ffffff; color: var(--ink); }
+  .web.new { background: var(--cream-bg); color: var(--ink); }
+  .web h3 { margin: 0 0 8px; font-size: 17px; }
+  .web p  { margin: 0 0 14px; font-size: 12px; color: #6B6259; }
+  .wbtn { display: inline-block; padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+  .wbtn.old { background: #B45309; color: #fff; }
+  .wbtn.new { background: var(--gold); color: var(--gold-ink); }
+  .wbadge { display: inline-block; font-size: 10px; padding: 3px 9px; border-radius: 999px; margin-bottom: 10px; }
+  .wbadge.old { border: 1px solid #FCD34D; background: #FFFBEB; color: #92400E; }
+  .wbadge.new { border: 1px solid #E7B84B; background: #FFF6DD; color: #7A4A07; }
+  .wstats { display: flex; gap: 10px; margin-top: 14px; }
+  .ws { flex: 1; border-radius: 8px; padding: 8px 10px; font-size: 11px; }
+  .web.old .ws { border: 1px solid #E7E5E4; background: #fff; }
+  .web.new .ws { border: 1px solid var(--cream-line); background: #fff; }
+  .ws b { display: block; font-size: 12.5px; margin-top: 2px; }
+  .wbar { height: 8px; border-radius: 99px; margin-top: 12px; overflow: hidden; }
+  .web.old .wbar { background: #F5F5F4; } .web.old .wbar i { display: block; height: 100%; width: 70%; background: #D97706; }
+  .web.new .wbar { background: #F1E7CE; } .web.new .wbar i { display: block; height: 100%; width: 70%; background: var(--gold); }
+
+  /* ---------- notes ---------- */
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .note { background: #0d1420; border: 1px solid #1c2637; border-radius: 12px; padding: 14px 16px; font-size: 13px; line-height: 1.65; }
+  .note b { color: var(--cream); }
+  .note .tag { font-size: 10.5px; color: #6E7A8C; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; }
+  .pill { display: inline-block; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.5); color: var(--cream);
+          font-size: 11px; border-radius: 999px; padding: 3px 10px; margin: 0 6px 6px 0; }
+  .foot { margin-top: 56px; color: #59657a; font-size: 12px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="mark" viewBox="0 0 192 192">
+    <rect width="192" height="192" fill="#0A0E17"/>
+    <polygon points="96,41.6 163.4,149.5 28.6,149.5" fill="#F59E0B"/>
+    <polygon points="96,41.6 112,149.5 80,149.5" fill="#FFDC82"/>
+    <circle cx="130" cy="34" r="13.5" fill="#38BDF8"/>
+  </symbol>
+</defs></svg>
+
+<div class="wrap">
+  <h1>Nexus Architect — แบบร่าง UI/แบรนด์</h1>
+  <div class="sub">19 ต.ค. 2026 · สีทองจากโลโก้ทั้งแอพ+เว็บ · Google Sign-in เป็นหน้าแรกถาวร · พื้นหลัง = ภาพโลโก้ · ใช้ทีมลงมือหลังอนุมัติ</div>
+
+  <h2><span class="n">01</span>หน้า Sign-in (หน้าแรกก่อนเข้าแอพ) — พื้นหลังคือภาพโลโก้</h2>
+  <div class="row">
+    <div>
+      <div class="phone signin">
+        <div class="notch"></div>
+        <div class="lang"><span class="on">ไทย</span><span>EN</span></div>
+        <svg class="markimg"><use href="#mark"/></svg>
+        <div class="signin-body">
+          <div class="signin-title">Nexus Architect</div>
+          <div class="signin-tag">ขุดความรู้ สร้างผลกระทบ</div>
+          <button class="gbtn"><span class="gicon">G</span>ดำเนินการต่อด้วย Google</button>
+        </div>
+        <div class="signin-note">เครือข่าย quiz ของโปรเจกต์ · บันทึกหลักฐานบนเชน<br>Polygon mainnet</div>
+      </div>
+      <div class="caption"><b>TH</b> — ปุ่มทอง #F59E0B ตัวอักษร navy · สลับ ไทย/EN มุมขวา · ไม่มีช่องกรอก Client ID ให้ผู้ใช้เห็น</div>
+    </div>
+    <div>
+      <div class="phone signin">
+        <div class="notch"></div>
+        <div class="lang"><span>ไทย</span><span class="on">EN</span></div>
+        <svg class="markimg"><use href="#mark"/></svg>
+        <div class="signin-body">
+          <div class="signin-title">Nexus Architect</div>
+          <div class="signin-tag">Mine knowledge. Shape impact.</div>
+          <button class="gbtn"><span class="gicon">G</span>Continue with Google</button>
+        </div>
+        <div class="signin-note">Quiz network: project-hosted · On-chain anchoring:<br>Polygon mainnet</div>
+      </div>
+      <div class="caption"><b>EN</b> — ภาพพื้นหลังจะถูกเรนเดอร์ใหม่จาก “เวกเตอร์ต้นทาง” เดียวกับที่สร้างโลโก้ (คมทุกระดับความละเอียด ไม่ใช้ไฟล์ 192px ยืด)</div>
+    </div>
+  </div>
+
+  <h2><span class="n">02</span>ธีมแอพหลังเข้าใช้งาน — สว่าง: ครีม+ทอง / มืด: Navy+ทอง</h2>
+  <div class="row">
+    <div>
+      <div class="phone applight">
+        <div class="notch"></div>
+        <div class="app-h">Mining</div>
+        <div class="app-body">
+          <div class="card">
+            <div class="card-t">Mining status</div>
+            <div class="kv"><span>Node</span><span class="ok">connected</span></div>
+            <div class="kv"><span>Block</span><span>#1,770 · 60s</span></div>
+            <div class="kv"><span>Reward</span><span>50 NEX</span></div>
+            <button class="gbtn small">เริ่มขุด (Start Mining)</button>
+            <div class="row2"><button class="mbtn">Refresh</button><button class="mbtn">ประวัติ</button></div>
+          </div>
+          <div class="card">
+            <div class="card-t">Problem</div>
+            <div class="kv"><span>ปรัชญาและตรรกะ</span><span>#1,770</span></div>
+          </div>
+        </div>
+        <div class="tabs">
+          <span class="t on"><span class="dot"></span>Chat</span><span class="t"><span class="dot"></span>Mining</span><span class="t"><span class="dot"></span>Memory</span>
+          <span class="t"><span class="dot"></span>Explorer</span><span class="t"><span class="dot"></span>Public Sale</span><span class="t"><span class="dot"></span>Settings</span>
+        </div>
+      </div>
+      <div class="caption"><b>โหมดสว่าง</b> — พื้นครีม #FAF6EC (สบายตา) การ์ดขาว ทอง #F59E0B เฉพาะปุ่ม/ไฮไลต์ · แท็บ актив สี #B45309 (อ่านชัดบนครีม)</div>
+    </div>
+    <div>
+      <div class="phone appdark">
+        <div class="notch"></div>
+        <div class="app-h">Mining</div>
+        <div class="app-body">
+          <div class="card">
+            <div class="card-t">Mining status</div>
+            <div class="kv"><span>Node</span><span class="ok">connected</span></div>
+            <div class="kv"><span>Block</span><span>#1,770 · 60s</span></div>
+            <div class="kv"><span>Reward</span><span>50 NEX</span></div>
+            <button class="gbtn small">เริ่มขุด (Start Mining)</button>
+            <div class="row2"><button class="mbtn">Refresh</button><button class="mbtn">ประวัติ</button></div>
+          </div>
+          <div class="card">
+            <div class="card-t">Problem</div>
+            <div class="kv"><span>ปรัชญาและตรรกะ</span><span>#1,770</span></div>
+          </div>
+        </div>
+        <div class="tabs">
+          <span class="t on"><span class="dot"></span>Chat</span><span class="t"><span class="dot"></span>Mining</span><span class="t"><span class="dot"></span>Memory</span>
+          <span class="t"><span class="dot"></span>Explorer</span><span class="t"><span class="dot"></span>Public Sale</span><span class="t"><span class="dot"></span>Settings</span>
+        </div>
+      </div>
+      <div class="caption"><b>โหมดมืด</b> — Navy #0A0E17 เดียวกับภาพโลโก้ การ์ด #141B28 ทอง #F59E0B เด่นทุกจุดใช้งาน (contrast ~8:1)</div>
+    </div>
+  </div>
+
+  <h2><span class="n">03</span>พาเลตต์ (จากไฟล์ต้นทางเดียวกับโลโก้)</h2>
+  <table>
+    <tr><th>โทเคน</th><th>โหมดสว่าง</th><th>โหมดมืด</th><th>ใช้ทำอะไร</th></tr>
+    <tr><td>background</td><td><span class="sw" style="background:#FAF6EC"></span><code>#FAF6EC</code></td><td><span class="sw" style="background:#0A0E17"></span><code>#0A0E17</code></td><td class="why">พื้นจอ ครีมอบอุ่น / navy โลโก้</td></tr>
+    <tr><td>surface (การ์ด)</td><td><span class="sw" style="background:#FFFFFF"></span><code>#FFFFFF</code></td><td><span class="sw" style="background:#141B28"></span><code>#141B28</code></td><td class="why">การ์ด/การ์ดยก</td></tr>
+    <tr><td>surfaceRaised / selected</td><td><span class="sw" style="background:#F3EEDF"></span><code>#F3EEDF</code></td><td><span class="sw" style="background:#1F2A3D"></span><code>#1F2A3D</code></td><td class="why">ปุ่มรอง/ชิปที่เลือก</td></tr>
+    <tr><td>border</td><td><span class="sw" style="background:#E7E0CE"></span><code>#E7E0CE</code></td><td><span class="sw" style="background:#232F42"></span><code>#232F42</code></td><td class="why">เส้นขอบ</td></tr>
+    <tr><td>text</td><td><span class="sw" style="background:#1C1917"></span><code>#1C1917</code></td><td><span class="sw" style="background:#F5F3EE"></span><code>#F5F3EE</code></td><td class="why">ตัวอักษรหลัก</td></tr>
+    <tr><td>textSecondary</td><td><span class="sw" style="background:#6B6259"></span><code>#6B6259</code></td><td><span class="sw" style="background:#A8B3C4"></span><code>#A8B3C4</code></td><td class="why">ตัวอักษรรอง</td></tr>
+    <tr><td><b>gold (ปุ่ม)</b></td><td><span class="sw" style="background:#F59E0B"></span><code>#F59E0B</code></td><td><span class="sw" style="background:#F59E0B"></span><code>#F59E0B</code></td><td class="why">ปุ่มหลัก/แถบไฮไลต์ — ตัวอักษรบนทอง = navy #0A0E17 (8:1)</td></tr>
+    <tr><td>accent (ลิงก์/ข้อความ)</td><td><span class="sw" style="background:#B45309"></span><code>#B45309</code></td><td><span class="sw" style="background:#F59E0B"></span><code>#F59E0B</code></td><td class="why">ลิงก์/แท็บที่เลือก — ค่าที่อ่านชัดบนพื้นนั้น</td></tr>
+    <tr><td>cream (ไฮไลต์ศิลป์)</td><td><span class="sw" style="background:#FFDC82"></span><code>#FFDC82</code></td><td><span class="sw" style="background:#FFDC82"></span><code>#FFDC82</code></td><td class="why">ปุ่มกด/ไฮไลต์ในโหมดมืด · แถบศิลป์</td></tr>
+    <tr><td>sky (จุดฟ้าโลโก้)</td><td><span class="sw" style="background:#38BDF8"></span><code>#38BDF8</code></td><td><span class="sw" style="background:#38BDF8"></span><code>#38BDF8</code></td><td class="why">info/badge เสริมเท่านั้น</td></tr>
+  </table>
+
+  <h2><span class="n">04</span>เว็บ nex32scan — ก่อน/หลัง</h2>
+  <div class="row">
+    <div>
+      <div class="browser"><div class="bar"><i></i><i></i><i></i></div>
+        <div class="web old">
+          <span class="wbadge old">Testnet · Polygon Amoy</span>
+          <h3>Mine knowledge. Shape impact.</h3>
+          <p>ปุ่มโทนน้ำตาล amber-700 ตัวอักษรขาว · พื้นขาว</p>
+          <span class="wbtn old">Open explorer →</span>
+          <div class="wstats"><div class="ws">Latest block<b>#1,770</b></div><div class="ws">Total NEX<b>21,000,000</b></div></div>
+          <div class="wbar"><i></i></div>
+        </div>
+      </div>
+      <div class="caption"><b>ก่อน</b> — ทองเข้มเกือบน้ำตาล ไม่ตรงกับ “เหลืองเหมือนโลโก้”</div>
+    </div>
+    <div>
+      <div class="browser"><div class="bar"><i></i><i></i><i></i></div>
+        <div class="web new">
+          <span class="wbadge new">Polygon mainnet</span>
+          <h3>Mine knowledge. Shape impact.</h3>
+          <p>ปุ่มทองโลโก้ #F59E0B ตัวอักษร navy · พื้นครีมอบอุ่น</p>
+          <span class="wbtn new">Open explorer →</span>
+          <div class="wstats"><div class="ws">Latest block<b>#1,770</b></div><div class="ws">Total NEX<b>21,000,000</b></div></div>
+          <div class="wbar"><i></i></div>
+        </div>
+      </div>
+      <div class="caption"><b>หลัง</b> — ปุ่ม/แถบ/ไฮไลต์ = ทองโลโก้; ข้อความลิงก์เล็กคงไว้ #B45309 เพื่อการอ่านที่ชัด (WCAG AA)</div>
+    </div>
+  </div>
+
+  <h2><span class="n">05</span>กติกาการเปลี่ยน (สรุปให้ทีมทำ)</h2>
+  <div class="notes">
+    <div class="note"><div class="tag">Google Client ID</div><b>ฝังจากฝั่งเราแบบถาวร</b> — ใส่ใน <code>eas.json</code> ตอนบิลด์ → ผู้ใช้ทุกคนใช้ค่าเดียวกันโดยไม่ต้องกรอกเลย · ช่องกรอกจะโผล่เฉพาะบิลด์ที่ “ยังไม่มีค่า” (ไว้กู้ระบบ) เท่านั้น</div>
+    <div class="note"><div class="tag">Sign-in gate</div><b>หน้าแรกเสมอเมื่อยังไม่ล็อกอิน</b> — ล็อกอินแล้วเข้าแอพทันทีครั้งต่อไป · ออกจากระบบ = กลับมาหน้านี้ · แก้บั๊กฝั่งเว็บที่ตอนนี้ “ข้าม” หน้า sign-in ได้</div>
+    <div class="note"><div class="tag">พื้นหลัง Sign-in</div>ใช้ <b>ภาพโลโก้</b> (navy + พีระมิดทอง) เป็นฉากทั้งจอ — เรนเดอร์ใหม่ความละเอียดสูงจากเวกเตอร์ต้นทาง + ปรับให้เข้ากับทุกขนาดจอ</div>
+    <div class="note"><div class="tag">สีทั้งระบบ</div>แอพ + เว็บ ใช้ <b>ทอง #F59E0B จากโลโก้</b> เป็นสีหลักของปุ่ม/ไฮไลต์ · เลิกสีฟ้า Send เดิม · โหมดสว่างอ่านสบายด้วยพื้นครีม</div>
+    <div class="note"><div class="tag">ต้องเพิ่มหลังอนุมัติ (เจ้าของ)</div>Google Cloud Console → OAuth client → เพิ่ม redirect URI: <code>nex32://</code> (แอพ) และ <code>http://localhost:8081</code> (เว็บพรีวิว) — ทีมจะปริ๊นต์ค่าเป๊ะจากระบบให้ตอนทดสอบ</div>
+    <div class="note"><div class="tag">คุณภาพ</div>หลังแก้: รัน typecheck/lint/test ครบทุกแพ็กเกจ + แคปภาพหน้า sign-in/แอพ/เว็บ ให้ตรวจก่อน commit ทุกขั้น</div>
+  </div>
+
+  <div class="foot">Nexus Architect · internal design preview · ไฟล์: docs/UI-BRAND-MOCKUP.html</div>
+</div>
+</body>
+</html>

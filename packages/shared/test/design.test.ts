@@ -70,6 +70,11 @@ describe('design tokens — WCAG 2.2 AA pairs', () => {
     expect(contrastRatio(darkPalette.accentText, darkPalette.accent)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(lightPalette.accentText, lightPalette.accent)).toBeGreaterThanOrEqual(4.5);
   });
+
+  it('solid accent text on solid accent ≥ 4.5:1 in both modes (edge)', () => {
+    expect(contrastRatio(darkPalette.accentSolidText, darkPalette.accentSolid)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(lightPalette.accentSolidText, lightPalette.accentSolid)).toBeGreaterThanOrEqual(4.5);
+  });
 });
 
 describe('design tokens — budgets', () => {

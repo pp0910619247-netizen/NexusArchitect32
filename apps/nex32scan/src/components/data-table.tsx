@@ -91,12 +91,12 @@ export function DataTable<T>({
           }}
           placeholder={filterPlaceholder}
           aria-label={filterPlaceholder}
-          className="min-w-[12rem] flex-1 rounded border border-stone-200 px-2 py-1 text-sm outline-none placeholder:text-stone-400 focus:border-amber-500"
+          className="min-w-[12rem] flex-1 rounded border border-stone-200 px-2 py-1 text-sm outline-none placeholder:text-stone-400 focus:border-nex-gold"
         />
         <button
           type="button"
           onClick={downloadCSV}
-          className="rounded border border-stone-200 px-2 py-1 text-xs text-stone-600 hover:border-amber-400 hover:text-stone-900 focus:outline-2 focus:outline-amber-500"
+          className="rounded border border-stone-200 px-2 py-1 text-xs text-stone-600 hover:border-amber-400 hover:text-stone-900 focus:outline-2 focus:outline-nex-gold"
         >
           {csvLabel} ({visible.length})
         </button>
@@ -137,7 +137,7 @@ export function DataTable<T>({
                       <button
                         type="button"
                         onClick={() => toggleSort(column.key)}
-                        className="uppercase tracking-wide hover:text-stone-900 focus:outline-2 focus:outline-amber-500"
+                        className="uppercase tracking-wide hover:text-stone-900 focus:outline-2 focus:outline-nex-gold"
                       >
                         {column.label}
                         {sortKey === column.key ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}

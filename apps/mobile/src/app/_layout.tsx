@@ -26,11 +26,12 @@ function AppContent() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      {isSignedIn ? (
+      <Stack.Protected guard={isSignedIn}>
         <Stack.Screen name="(tabs)" />
-      ) : (
+      </Stack.Protected>
+      <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="(auth)/sign-in" />
-      )}
+      </Stack.Protected>
     </Stack>
   );
 }

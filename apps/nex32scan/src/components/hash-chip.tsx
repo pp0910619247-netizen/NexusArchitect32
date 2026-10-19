@@ -72,7 +72,7 @@ export function HashChip({
         onClick={copy}
         aria-label={copied ? copiedLabel : copyLabel}
         title={copied ? copiedLabel : copyLabel}
-        className="rounded border border-stone-200 px-1.5 py-0.5 text-[11px] text-stone-500 hover:border-amber-400 hover:text-stone-900 focus:outline-2 focus:outline-amber-500"
+        className="rounded border border-stone-200 px-1.5 py-0.5 text-[11px] text-stone-500 hover:border-amber-400 hover:text-stone-900 focus:outline-2 focus:outline-nex-gold"
       >
         {copied ? '✓' : '⧉'}
       </button>

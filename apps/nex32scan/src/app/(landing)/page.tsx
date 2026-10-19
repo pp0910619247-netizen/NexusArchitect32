@@ -47,7 +47,7 @@ export default function Home() {
           </div>
           <div className="flex items-center gap-2">
             <LandingLanguageSwitcher lang={lang} enLabel={t.en} thLabel={t.th} />
-            <Link href={`/${lang}`} className="rounded bg-amber-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-800">
+            <Link href={`/${lang}`} className="rounded bg-nex-gold px-3 py-1.5 text-sm font-semibold text-nex-gold-ink hover:bg-nex-gold-hover">
               {t.landingExplorer}
             </Link>
           </div>
@@ -64,7 +64,7 @@ export default function Home() {
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-stone-600">{t.landingDescription}</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link href={`/${lang}`} className="rounded bg-amber-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-800">
+            <Link href={`/${lang}`} className="rounded bg-nex-gold px-5 py-2.5 text-sm font-semibold text-nex-gold-ink shadow-sm hover:bg-nex-gold-hover">
               {t.landingExplorer} →
             </Link>
             <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="rounded border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold text-stone-800 hover:border-stone-400">
@@ -108,7 +108,7 @@ export default function Home() {
                     </span>
                   </div>
                   <div className="mt-1 h-2 w-full overflow-hidden rounded bg-stone-100">
-                    <div className="h-full rounded bg-amber-600" style={{ width: `${row.pct}%` }} />
+                    <div className="h-full rounded bg-nex-gold" style={{ width: `${row.pct}%` }} />
                   </div>
                 </div>
               ))}

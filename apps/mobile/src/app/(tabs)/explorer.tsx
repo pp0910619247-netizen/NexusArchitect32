@@ -4,6 +4,7 @@ import { WebView } from 'react-native-webview';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/providers/language-provider';
 
 const DEFAULT_EXPLORER_URL = 'https://nexusarchitect.online';
@@ -24,6 +25,7 @@ const EXPLORER_URL = resolveExplorerUrl();
 
 export default function ExplorerScreen() {
   const { t, lang } = useTranslation();
+  const theme = useTheme();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const webViewRef = useRef<any>(null);
   const [canGoBack, setCanGoBack] = useState(false);
@@ -74,7 +76,7 @@ export default function ExplorerScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.toolbar}>
+      <View style={[styles.toolbar, { borderBottomColor: theme.border }]}>
         <ThemedText type="smallBold" style={styles.title}>
           {t('nav.explorer')}
         </ThemedText>
@@ -120,7 +122,7 @@ export default function ExplorerScreen() {
           </View>
         </View>
       </View>
-      {loading && <View style={styles.loadingBar} />}
+      {loading && <View style={[styles.loadingBar, { backgroundColor: theme.accentSolid }]} />}
       <View style={styles.webViewContainer}>
         <WebView
           ref={webViewRef}
@@ -152,7 +154,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.1)',
   },
   title: {
     marginBottom: Spacing.one,
@@ -183,7 +184,6 @@ const styles = StyleSheet.create({
   },
   loadingBar: {
     height: 2,
-    backgroundColor: '#ffab00',
   },
   webViewContainer: {
     flex: 1,
