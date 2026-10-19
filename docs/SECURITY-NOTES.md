@@ -37,3 +37,27 @@
 - **O1a** revoke Alchemy Amoy key (ใน `verify-oct12.ps1` เดิม) ที่ dashboard — ฟรีและเร็ว
 - **O1b** ยืนยันว่า address เก่า `0xc440a6d5…` ไม่ถูกใช้ที่ไหนอีก (เป็นคีย์ compromised)
 - **O2** เติม POL เข้า deployer/anchor ใหม่ (ยอดเป๊ะจาก simulation — runbook `docs/DEPLOY-MAINNET-RUNBOOK.md`)
+
+## 5. Static analysis — Slither (2026-10-19)
+
+| รายการ | ค่า |
+|---|---|
+| เครื่องมือ | slither 0.11.6 + solc 0.8.24 (solc-select) |
+| คำสั่ง | `python -m slither . --filter-paths "lib|script" --solc <solc-0.8.24> --json` (ใน `packages/contracts`) |
+| ขอบเขต | 26 contracts, 102 detectors |
+| ผล | **15 findings — 0 High** (6 Medium, 5 Low, 3 Info, 1 Optimization) |
+
+### Triage รายข้อ (ทั้งหมด reviewed & accepted — ไม่มีข้อใดบล็อก deploy)
+
+| Checker | ตำแหน่ง | คำตัดสิน |
+|---|---|---|
+| divide-before-multiply ×2 | `TeamVesting.vestedAmount` | **ตั้งใจ** — ฐาน `(ALLOCATION/13)*n` + เศษ 12 NEX เพิ่มในงวดสุดท้าย (รวม = 4,200,000 NEX เป๊ะ); หารก่อนคูณไม่ทำให้สูญค่า เพราะ remainder ถูกเติมครบที่งวดที่ 13 — คุมด้วยเทสต์ vesting |
+| uninitialized-local ×2 | `NexusMining.closeBlock` (`totalWeight`, `winnerVerified`) | **ไม่ใช่บั๊ก** — Solidity กำหนด default (0/false) ให้ local; ค่าถูกสะสม/ตั้งในลูป และถูกตรวจหลังลูป (`totalWeight==0`, `!winnerVerified` revert) — คุมด้วย fuzz `testFuzzCloseBlockSendsRoundingDustToTreasury` |
+| incorrect-equality ×2 | `TeamVesting` (`amount==0`, `installments==13`) | style FP — เงื่อนไข guard/cap ที่ตั้งใจ |
+| timestamp ×5 | `ImpactTreasury` (voting), `TeamVesting` (vesting) | ตั้งใจ — โครงสร้าง time-based (90 วัน/รอบโหวต); ไม่มี surface จัดการในบล็อกเดียวกัน |
+| cyclomatic-complexity | `NexusMining.closeBlock` (14) | ยอมรับ — ฟังก์ชันวิกฤตจุดเดียว ถูกคุมด้วย fuzz + commitment re-derivation |
+| missing-inheritance | `NexToken` ควร inherit `INexMintable` | ยอมรับ — ใช้ structural interface (ใน NexusMining) โดยตั้งใจ; ไม่ผูก inheritance เพิ่ม |
+| naming-convention | `QuizQuestionSet.MAINNET_CHAIN_ID()` | FP — public constant ใช้ CONSTANT_CASE ตามแบบแผน Solidity |
+| immutable-states | `TeamVesting.startTime` | ยอมรับ — ตั้งค่าใน constructor ครั้งเดียว; ปรับเป็น immutable = micro gas-opt (เลื่อน ไม่คุ้ม bytecode churn ก่อน deploy) |
+
+> หมายเหตุ: การแก้ cosmetic (immutable/initializer เติม `= 0`) จะทำให้ bytecode เปลี่ยนและต้อง re-run verification ใหม่ทั้งชุด — บันทึกเป็น deferred ไม่ใช่ blocker
