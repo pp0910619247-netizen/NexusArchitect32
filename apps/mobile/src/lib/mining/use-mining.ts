@@ -9,6 +9,7 @@ import type {
   QuizChainDataSource,
   QuizQuestionView,
 } from './types';
+import { verifyDeviceIntegrity } from '../integrity';
 
 export interface UseMiningResult {
   sessionStatus: MiningSessionStatus;
@@ -132,6 +133,14 @@ export function useMining(dataSource: QuizChainDataSource | null): UseMiningResu
 
   const choose = useCallback(
     async (choice: number, miner?: string): Promise<boolean> => {
+      // Verify device integrity before allowing mining
+      const isTrusted = await verifyDeviceIntegrity();
+      if (!isTrusted) {
+        // Note: In a real app, this would show an alert/UI to the user
+        console.warn('[Mining] Device not trusted for mining - blocking submission');
+        return false;
+      }
+
       const source = sourceRef.current;
       const current = question;
       if (

@@ -11,13 +11,13 @@ import {
   type MinerShare,
   type QuizExplorerAnswer,
   type QuizExplorerBlock,
+  verifySnapshot,
 } from '@nexus/indexer';
 import { readFile } from 'node:fs/promises';
 
 export type ExplorerSourceMode = 'remote' | 'hybrid' | 'file' | 'baked';
 
 const BAKED_SNAPSHOT_JSON = process.env.BAKED_SNAPSHOT_JSON ?? '';
-
 /**
  * Live quiz-chain node URL, honoured at runtime only.
  * `next build` ignores it on purpose: a build-time fetch would turn every
@@ -33,7 +33,7 @@ export function remoteApiUrl(): string | undefined {
 export function sourceMode(): ExplorerSourceMode {
   if (!remoteApiUrl()) {
     if (process.env.INDEXER_SNAPSHOT_PATH) return 'file';
-    return 'baked'; // cloud default: snapshot baked into the build
+    return 'baked';
   }
   return BAKED_SNAPSHOT_JSON ? 'hybrid' : 'remote';
 }
@@ -44,17 +44,25 @@ export function runtimeRawJson(): string {
 }
 
 /** Raw JSON → validated FileEventSnapshot (never throws on partial data). */
-function rawSnapshot(raw: string): FileEventSnapshot {
+async function rawSnapshot(raw: string): Promise<FileEventSnapshot> {
   if (!raw) return EMPTY_EVENT_SNAPSHOT;
   try {
     const parsed = JSON.parse(raw) as Partial<FileEventSnapshot>;
-    return {
+    const snapshot: FileEventSnapshot = {
       latestBlockHeight: Number(parsed.latestBlockHeight ?? 0),
       impactTreasuryWei: String(parsed.impactTreasuryWei ?? '0'),
       blocks: parsed.blocks ?? {},
       proposals: parsed.proposals ?? [],
       quizBlocks: parsed.quizBlocks ?? [],
+      signature: parsed.signature,
+      signedAt: parsed.signedAt,
+      publicKey: parsed.publicKey,
     };
+    // If the snapshot has signature fields, verify them.
+    if (snapshot.signature && snapshot.signedAt && snapshot.publicKey) {
+      await verifySnapshot(snapshot);
+    }
+    return snapshot;
   } catch {
     return EMPTY_EVENT_SNAPSHOT;
   }
@@ -270,30 +278,51 @@ class HybridAdapter implements EventAdapter {
 async function adapter(): Promise<ExplorerIndexer> {
   const problemBankRoot = process.env.PROBLEM_BANK_ROOT ?? process.cwd();
   const mode = sourceMode();
+
+  // Helper function to load and verify snapshot with fallback
+  const loadAndVerifySnapshot = async (fallbackFn: () => Promise<string>): Promise<FileEventSnapshot> => {
+    try {
+      const raw = await fallbackFn();
+      return await rawSnapshot(raw);
+    } catch (err) {
+      // If verification or parsing fails, fall back to empty snapshot
+      console.warn('Snapshot verification failed:', err);
+      return EMPTY_EVENT_SNAPSHOT;
+    }
+  };
+
+  const rawJson = async (): Promise<string> => Promise.resolve(runtimeRawJson());
+
   if (mode === 'remote') {
     return new ExplorerIndexer({ problemBankRoot, events: new RemoteApiAdapter(remoteApiUrl()!) });
   }
+
   if (mode === 'hybrid') {
-    const fallback = rawSnapshot(runtimeRawJson());
+    const fallback = await loadAndVerifySnapshot(rawJson);
     return new ExplorerIndexer({ problemBankRoot, events: new HybridAdapter(new RemoteApiAdapter(remoteApiUrl()!), fallback) });
   }
+
   if (mode === 'file') {
     const path = process.env.INDEXER_SNAPSHOT_PATH;
     const read = async (): Promise<FileEventSnapshot> => {
       if (path) {
         try {
-          return (JSON.parse(await readFile(path, 'utf8')) as Partial<FileEventSnapshot>) as unknown as FileEventSnapshot;
+          const fileContent = await readFile(path, 'utf8');
+          return await rawSnapshot(fileContent);
         } catch {
           // The snapshot file only exists on the machine that exported it; on a
           // cloud host fall back to the JSON baked into the build.
+          return await loadAndVerifySnapshot(rawJson);
         }
       }
-      return rawSnapshot(runtimeRawJson());
+      return await loadAndVerifySnapshot(rawJson);
     };
     return new ExplorerIndexer({ problemBankRoot, events: new FileEventAdapter(read) });
   }
-  const raw = runtimeRawJson();
-  return new ExplorerIndexer({ problemBankRoot, events: new FileEventAdapter(async () => rawSnapshot(raw)) });
+
+  // mode === 'baked'
+  const fallback = await loadAndVerifySnapshot(rawJson);
+  return new ExplorerIndexer({ problemBankRoot, events: new FileEventAdapter(async () => fallback) });
 }
 
 export async function indexer() {

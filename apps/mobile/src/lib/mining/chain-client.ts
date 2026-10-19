@@ -86,17 +86,11 @@ async function fetchWithTimeout(url: string, init?: RequestInit): Promise<Respon
 /** 24 random bytes as hex — comfortably above the node's 16-char minimum. */
 export function randomHexSecret(): string {
   const bytes = new Uint8Array(24);
-  const source = (globalThis as {
-    crypto?: { getRandomValues?: (array: Uint8Array) => Uint8Array };
-  }).crypto;
-  if (source !== undefined && typeof source.getRandomValues === 'function') {
-    source.getRandomValues(bytes);
-  } else {
-    // Hermes builds without a crypto global — best-effort blinding only.
-    for (let index = 0; index < bytes.length; index += 1) {
-      bytes[index] = Math.floor(Math.random() * 256);
-    }
+  const crypto = (globalThis as { crypto?: { getRandomValues: (array: Uint8Array) => Uint8Array } }).crypto;
+  if (!crypto || typeof crypto.getRandomValues !== 'function') {
+    throw new Error('CRYPTO_UNAVAILABLE: Secure random generation not available. Mining requires crypto.getRandomValues.');
   }
+  crypto.getRandomValues(bytes);
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 

@@ -86,3 +86,6 @@ packages/indexer/test/*.js
 packages/indexer/test/*.js.map
 packages/indexer/test/*.d.ts
 packages/indexer/test/*.d.ts.map
+
+# admin credential store (runtime secret) - never commit
+packages/backend/data/

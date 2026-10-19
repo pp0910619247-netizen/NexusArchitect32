@@ -42,11 +42,13 @@ contract NexToken is ERC20Capped, AccessControl, Ownable2Step, ERC20Pausable, Re
 
     /// @notice Pauses all token transfers and minting.
     function pause() external onlyOwner {
+        if (block.chainid != chainIdBound) revert ChainMismatch();
         _pause();
     }
 
     /// @notice Resumes all token transfers and minting.
     function unpause() external onlyOwner {
+        if (block.chainid != chainIdBound) revert ChainMismatch();
         _unpause();
     }
 

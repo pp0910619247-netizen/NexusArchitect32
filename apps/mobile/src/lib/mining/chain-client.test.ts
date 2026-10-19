@@ -187,4 +187,16 @@ describe('randomHexSecret', () => {
     expect(second).toMatch(/^[0-9a-f]{48}$/);
     expect(first).not.toBe(second);
   });
+  it('throws CRYPTO_UNAVAILABLE when crypto.getRandomValues is not available', () => {
+    const originalCrypto = globalThis.crypto;
+    delete (globalThis as Record<string, unknown>).crypto;
+    expect(() => randomHexSecret()).toThrow('CRYPTO_UNAVAILABLE: Secure random generation not available. Mining requires crypto.getRandomValues.');
+    globalThis.crypto = originalCrypto;
+  });
+  it('throws CRYPTO_UNAVAILABLE when crypto.getRandomValues is not a function', () => {
+    const originalCrypto = globalThis.crypto;
+    globalThis.crypto = { getRandomValues: null } as unknown as Crypto;
+    expect(() => randomHexSecret()).toThrow('CRYPTO_UNAVAILABLE: Secure random generation not available. Mining requires crypto.getRandomValues.');
+    globalThis.crypto = originalCrypto;
+  });
 });

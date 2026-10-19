@@ -105,10 +105,12 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
     }
 
     function pause() external onlyOwner {
+        if (block.chainid != chainIdBound) revert ChainMismatch();
         _pause();
     }
 
     function unpause() external onlyOwner {
+        if (block.chainid != chainIdBound) revert ChainMismatch();
         _unpause();
     }
 }

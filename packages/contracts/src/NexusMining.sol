@@ -208,10 +208,12 @@ contract NexusMining is Ownable2Step, Pausable, ReentrancyGuard {
     }
 
     function pause() external onlyOwner {
+        if (block.chainid != chainIdBound) revert ChainMismatch();
         _pause();
     }
 
     function unpause() external onlyOwner {
+        if (block.chainid != chainIdBound) revert ChainMismatch();
         _unpause();
     }
     event ProblemCommitted(uint256 indexed height, bytes32 answerCommitHash);

@@ -47,6 +47,11 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
     /// @notice Chain id this deployment is bound to (immutably Amoy).
     uint256 public immutable chainIdBound;
 
+    /// @notice Returns the chain id this contract is bound to.
+    function AMOY_CHAIN_ID() external pure returns (uint256) {
+        return POLYGON_AMOY_CHAIN_ID;
+    }
+
     struct QuestionSet {
         bytes32 bankRoot;
         string schema;
@@ -276,10 +281,12 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
     }
 
     function pause() external onlyOwner {
+        if (block.chainid != chainIdBound) revert ChainMismatch(block.chainid);
         _pause();
     }
 
     function unpause() external onlyOwner {
+        if (block.chainid != chainIdBound) revert ChainMismatch(block.chainid);
         _unpause();
     }
 
