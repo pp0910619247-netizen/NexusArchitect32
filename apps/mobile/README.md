@@ -32,6 +32,15 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
 
 ไม่ตั้ง `EXPO_PUBLIC_QUIZ_CHAIN_URL` = แท็บขุดแสดงสถานะ "ยังไม่ได้เชื่อมต่อ" แบบตรงไปตรงมา ไม่มีข้อมูลปลอม
 
+## Device integrity (opt-in, OFF by default)
+
+`verifyDeviceIntegrity()` (`src/lib/integrity/`) returns `true` immediately unless
+`EXPO_PUBLIC_REQUIRE_DEVICE_INTEGRITY=1` — mining is never blocked by a missing
+attestation provider. When enabled, Android calls Play Integrity and iOS calls
+App Attest; **both are mocks today and always report TRUSTED** until the real
+native modules are wired in a dev build. `UNTRUSTED` blocks mining; `ERROR`
+degrades gracefully (allows mining and logs a warning).
+
 ## Tests
 
 เทสต์ใช้ **Vitest** (ไม่ใช่ Jest) รันแบบ Node ไม่ต้องมี native runtime:

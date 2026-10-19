@@ -21,8 +21,9 @@ export async function verifyAppAttest(_challenge: string): Promise<AttestResult>
     // const isValid = await verifyOnServer(attestation, assertion);
     // return { verdict: isValid ? 'TRUSTED' : 'UNTRUSTED', keyId };
 
-    // Mock implementation for development (until native module is wired)
-    // In production, this will be replaced by the real native implementation
+    // MOCK implementation — ALWAYS returns TRUSTED; it does not inspect the device.
+    // Replace with expo-app-attest (dev build required) before setting
+    // EXPO_PUBLIC_REQUIRE_DEVICE_INTEGRITY=1 in a release build.
     console.warn('[Integrity] App Attest: Using mock implementation (dev build required for real attestation)');
 
     // Simulate checking for jailbreak

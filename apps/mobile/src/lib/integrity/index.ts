@@ -5,28 +5,52 @@ export type { AttestResult } from './app-attest';
 export type { PlayIntegrityProvider } from './play-integrity';
 
 import { Platform } from 'react-native';
+
 import { randomHexSecret } from '../mining/chain-client';
-import { verifyPlayIntegrity } from './play-integrity';
 import { verifyAppAttest } from './app-attest';
+import { verifyPlayIntegrity } from './play-integrity';
+
+/**
+ * Feature flag for real device attestation. OFF by default: only the literal
+ * `'1'` enables it, so development, web, and degraded environments are never
+ * blocked by a missing native module.
+ */
+export const REQUIRE_DEVICE_INTEGRITY_ENV = 'EXPO_PUBLIC_REQUIRE_DEVICE_INTEGRITY';
+
+/** Whether real device attestation is required for this build. */
+export function isDeviceIntegrityRequired(): boolean {
+  // Static dot access is required: babel-preset-expo only inlines EXPO_PUBLIC_*
+  // values into release bundles for literal member expressions.
+  return process.env.EXPO_PUBLIC_REQUIRE_DEVICE_INTEGRITY === '1';
+}
 
 /**
  * Unified device integrity verification.
  *
- * Returns `true` if the device is trusted for mining, `false` if root/jailbreak detected.
- * On verification errors (network, missing native module, etc.), logs a warning and
- * returns `true` for graceful degradation — we don't block mining due to infrastructure issues.
+ * Default OFF (`EXPO_PUBLIC_REQUIRE_DEVICE_INTEGRITY` unset or not `'1'`):
+ * returns `true` immediately without calling any provider, so mining is never
+ * gated in development or builds that do not wire the native modules yet.
  *
- * Production requirements:
+ * When enabled:
+ * - Android → `verifyPlayIntegrity`, iOS → `verifyAppAttest` (currently MOCK
+ *   implementations that always report TRUSTED — see those files).
+ * - `TRUSTED` → `true`; `UNTRUSTED` (root/jailbreak) → `false` + warning.
+ * - `ERROR` → `true` + warning (graceful degradation — infrastructure issues
+ *   must not block mining).
+ *
+ * Production requirements before enabling the flag:
  * - Android: expo-play-integrity (dev build required) + PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER env
  * - iOS: expo-app-attest (dev build required) + APP_ATTEST_TEAM_ID env
  */
 export async function verifyDeviceIntegrity(): Promise<boolean> {
-  const nonce = randomHexSecret();
-  const isAndroid = Platform.OS === 'android';
+  if (!isDeviceIntegrityRequired()) return true;
 
-  const result = isAndroid
-    ? await verifyPlayIntegrity(nonce)
-    : await verifyAppAttest(nonce);
+  const nonce = randomHexSecret();
+
+  const result =
+    Platform.OS === 'android'
+      ? await verifyPlayIntegrity(nonce)
+      : await verifyAppAttest(nonce);
 
   if (result.verdict === 'ERROR') {
     console.warn('[Integrity] Verification error:', result.error);

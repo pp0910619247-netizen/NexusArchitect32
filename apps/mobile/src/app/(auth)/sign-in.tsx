@@ -90,8 +90,8 @@ export default function SignInScreen() {
             </ThemedText>
           )}
         </SectionCard>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.testnetNotice}>
-          {t('testnet')}
+        <ThemedText type="small" themeColor="textSecondary" style={styles.networkNotice}>
+          {t('networkNotice')}
         </ThemedText>
       </View>
     </View>
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
     textAlign: 'center',
   },
-  testnetNotice: {
+  networkNotice: {
     textAlign: 'center',
     marginTop: Spacing.three,
     backgroundColor: 'rgba(255, 171, 0, 0.1)',

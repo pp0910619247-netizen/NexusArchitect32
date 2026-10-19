@@ -139,7 +139,7 @@ export default function ProjectScreen() {
       <SectionCard title={t('project.explorer')}>
         <ThemedText type="small">{t('project.explorerHint')}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {t('project.testnetNote')}
+          {t('project.networkNote')}
         </ThemedText>
       </SectionCard>
     </ScrollView>

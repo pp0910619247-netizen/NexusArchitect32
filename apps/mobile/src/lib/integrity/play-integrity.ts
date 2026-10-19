@@ -37,8 +37,9 @@ export async function verifyPlayIntegrity(_nonce: string): Promise<IntegrityResu
     // }
     // return { verdict: 'UNTRUSTED', details: decoded };
 
-    // Mock implementation for development (until native module is wired)
-    // In production, this will be replaced by the real native implementation
+    // MOCK implementation — ALWAYS returns TRUSTED; it does not inspect the device.
+    // Replace with expo-play-integrity (dev build required) before setting
+    // EXPO_PUBLIC_REQUIRE_DEVICE_INTEGRITY=1 in a release build.
     console.warn('[Integrity] Play Integrity: Using mock implementation (dev build required for real attestation)');
 
     // Simulate checking for root/jailbreak
