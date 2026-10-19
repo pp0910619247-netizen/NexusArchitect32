@@ -2,62 +2,50 @@
 
 > เป้าหมาย: ล็อกอิน Google ได้จริงทั้ง **เว็บ/พรีวิว** และ **แอพ Android** โดยผู้ใช้ทั่วไปไม่ต้องกรอก Client ID.
 
-## สถานะปัจจุบัน (วินิจฉัยจากหลักฐานจริง ไม่ใช่การเดา)
+## สถานะปัจจุบัน (อัปเดตค่ำ 2026-10-19 — เว็บผ่านแล้ว, native เหลือ rebuild)
 
-- GCP project มี OAuth client **ตัวเดียว: "Android client 1"** (type: **Android**)
-  - package `com.yuri1921.nexusarchitect`
-  - SHA-1 `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
-    = debug keystore ที่ใช้เซ็น APK v1.0.1 จริง (ตรวจ `apksigner` แล้ว 2026-10-18, `docs/PROGRESS.md`)
-  - → **ฝั่ง Android client ถูกต้องแล้ว** (เก็บไว้)
-- Client ID ตัวนี้ถูก bake ลงแอปแล้ว (`apps/mobile/eas.json` preview+production, `.env`)
-  ในชื่อ env แบบเดิม `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (ชื่อ legacy — ค่าคือ client ข้างบน)
-- **สาเหตุ Google 400 ที่เจอบนเว็บ** (probe จากเบราว์เซอร์จริงด้วยคำขอเดียวกับที่แอปส่ง, 2026-10-19):
-  - `redirect_uri=http://localhost:8081` → **`invalid_request` + "The loopback flow has been blocked"**
-    (loopback ถูกปิดสำหรับ Android/iOS/Chrome client types ตามนโยบาย Google ตั้งแต่ 2022)
-  - `redirect_uri=https://nexusarchitect.online/…` (ยังไม่ลงทะเบียน) → `redirect_uri_mismatch`
-  - `redirect_uri=com.googleusercontent.apps.….apps.googleusercontent.com:/oauth2redirect`
-    → **`invalid_request` + "Custom URI scheme is not enabled for your Android client"**
-  - ⇒ ค่าที่ bake **ไม่ได้พิมพ์ผิด** — เป็น **client ผิดชนิดสำหรับงานเว็บ** (Android client ใช้กับ
-    browser flow ไม่ได้ เพราะไม่มีรายการ redirect URI สำหรับเว็บ).
+**เว็บล็อกอินได้จริง**: ปุ่มในแอปเปิด popup ไป `accounts.google.com` ด้วย
+`client_id=87148179267-mtdqb71312vhe52oplho781733rbd4oa.apps.googleusercontent.com`,
+`redirect_uri=http://localhost:8081` + PKCE S256 — หน้า sign-in ยอมรับ ไม่มี error
+(หลักฐาน: URL จริง + screenshot; `docs/PROGRESS.md` entry ค่ำวันนี้).
 
-## Owner ทำ 2 อย่าง (ครั้งเดียว ~3 นาที)
+OAuth clients ตอนนี้มี 2 ตัว (owner ตั้งชื่อทั้งคู่เป็น **"Nexus Architect"** แล้ว):
 
-### A) สร้าง OAuth client ใหม่ — type "Web application" (สำหรับเว็บ/พรีวิว)
+| Client ID | Type | ใช้กับ | สถานะ |
+|---|---|---|---|
+| `87148179267-edb2bou98lsdg0o8k9l1ic4ojpp9futa` | Android (SHA-1 = debug keystore ของ APK v1.0.1) | แอพ native | ✅ "Enable custom URI scheme" เปิดแล้ว — Google รับ `com.googleusercontent.apps.<id>:/oauth2redirect` (probe P2) และ `com.yuri1921.nexusarchitect:/oauth2redirect` (P3) |
+| `87148179267-mtdqb71312vhe52oplho781733rbd4oa` | Web application | เว็บ/พรีวิว | ✅ origins+redirects `http://localhost:8081` / `https://nexusarchitect.online` (probe P1 ผ่าน) |
 
-GCP Console → APIs & Services → Credentials → **Create credentials → OAuth client ID** →
-Application type: **Web application**
+- ⚠️ คำว่า **"ไปยัง Nex32"** บนหน้า Google = **OAuth consent screen → Branding → App name**
+  (คนละช่องกับชื่อ client ในลิสต์) — จะเปลี่ยนเป็น "Nexus Architect" ให้แก้ที่ Branding
+  (โหมด Testing แก้ได้ทันที ไม่ต้องรอรีวิว)
+- ประวัติ 400 (19 ต.ค. เช้า, เก็บไว้กันสับสน): Android client อย่างเดียว + `http://localhost:8081`
+  → "The loopback flow has been blocked"; `nex32://` → policy block (scheme ต้องมีจุด/domain-like);
+  root cause = **ยังไม่มี Web client** ตอนนั้น — ไม่ใช่ค่าพิมพ์ผิด.
 
-- **Authorized JavaScript origins** (ADD URI ทีละบรรทัด):
-  - `http://localhost:8081`
-  - `https://nexusarchitect.online`  (โดเมน production — ใส่ตอนนี้ได้เลย)
-- **Authorized redirect URIs**:
-  - `http://localhost:8081`  ← ต้องตรงเป๊ะ **ไม่มี `/` ต่อท้าย** (แอปส่งค่านี้จริง — ตรวจแล้ว)
-  - `https://nexusarchitect.online`
+## ✅ Owner ทำครบแล้ว (2026-10-19)
 
-→ **CREATE** → คัดลอก **Client ID ตัวใหม่ส่งให้บอส** (ค่าสาธารณะ ไม่ใช่ความลับ)
-→ บอสจะ rebake ลง `eas.json` + `.env`, รีโหลดพรีวิว และทดสอบ flow จนถึงหน้า consent จริง
+- **A) Web client** — สร้างแล้ว (type: Web application) พร้อม origins/redirect URIs
+  `http://localhost:8081` และ `https://nexusarchitect.online` → Client ID ถูก bake ลง
+  `eas.json` (preview+production) + `.env` แล้ว; สคริปต์ตรวจความตรงกัน 4 จุด = `ALL CHECKS PASSED`
+- **B) Android client** — ติ๊ก "Enable custom URI scheme" แล้ว → probe P2/P3 ผ่าน
+  (Google รับทั้ง reverse-client scheme และ `com.yuri1921.nexusarchitect:/oauth2redirect`;
+  `nex32://` โดน policy block) → เลือกใช้ **reverse-client** เป็น native redirect
+
+## สิ่งที่เหลือ (native/APK)
+
+โค้ดฝั่ง native พร้อมแล้ว: env แยก `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`,
+`nativeGoogleRedirectUri()` (reverse-client scheme), `app.json` scheme เพิ่ม
+`com.googleusercontent.apps.87148179267-edb2bou98lsdg0o8k9l1ic4ojpp9futa`
+→ **ขั้นถัดไป: rebuild APK (recipe กัน OOM/LongPath เดิม) + ทดสอบบนเครื่องจริง**
 
 > Consent screen โหมด Testing ต้องมีบัญชี Google ของคุณอยู่ใน **Test users** มิฉะนั้นจะชน
 > "Access blocked: app not verified"
-
-### B) เปิด custom URI scheme ให้ "Android client 1" (สำหรับแอพมือถือ)
-
-หน้า client ("Client ID for Android") → ติ๊ก **Enable custom URI scheme** (อยู่ในฟอร์มเดียวกัน
-อาจต้องเลื่อนลง) → **SAVE** → แจ้งบอส
-
-จากนั้นบอสจะ:
-1. ยิง probe จากเบราว์เซอร์ว่า scheme ไหนที่ Google รับจริง (คาดว่า
-   `com.googleusercontent.apps.87148179267-edb2bou98lsdg0o8k9l1ic4ojpp9futa:/oauth2redirect`)
-2. ปรับ native redirect ใน `google-sign-in.ts` + เพิ่ม scheme ใน `app.json` +
-   ใช้ Android client ID เฉพาะ native (เว็บใช้ Web client ID)
-3. rebuild APK (ตาม recipe กัน OOM/LongPath เดิม) แล้วทดสอบบนเครื่องจริง
-
-> ⚠️ อย่าลบ "Android client 1" — client ที่ไม่ถูกใช้ 6 เดือนจะถูกลบอัตโนมัติ
-> (การ rebuild + ใช้งานจริงจะรีเซ็ตตัวนับ)
+> ⚠️ อย่าลบ client ใด ๆ — client ที่ไม่ถูกใช้ 6 เดือนจะถูกลบอัตโนมัติ (การใช้งานจริงรีเซ็ตตัวนับ)
 
 ## หลักฐานอ้างอิง
 
-- `docs/PROGRESS.md` 2026-10-19 (evening) — probe results + APK/apksigner audit
+- `docs/PROGRESS.md` 2026-10-19 (evening + night) — probe results P1–P4, การ bake/rebake, APK/apksigner audit
 - `docs/UI-BRAND-DESIGN.md` §6 (Client-ID permanence & resilience) และ §3 (หน้าจอ sign-in)
 - Google docs: Loopback IP migration; OAuth 2.0 for native apps (custom scheme ถูกจำกัด); Expo:
   แนะนำ native SDK (google-signin / Credential Manager) สำหรับ native app ในระยะยาว

@@ -1,5 +1,7 @@
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
+import { Platform } from 'react-native';
+import { nativeGoogleRedirectUri, resolveGoogleClientId } from './google-client-id';
 import { secureDelete, secureGet, secureSet } from '../secure-item';
 
 /**
@@ -58,13 +60,19 @@ interface UserinfoPayload {
 export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
   // Stored Client ID from Settings wins over the build-time env value, so a
   // key pasted in the app works without rebuilding (see google-client-id.ts).
-  const { resolveGoogleClientId } = await import('./google-client-id');
-  const clientId = (await resolveGoogleClientId()) ?? getGoogleClientId();
+  const platform = Platform.OS === 'web' ? 'web' : 'native';
+  const clientId = (await resolveGoogleClientId(platform)) ?? getGoogleClientId();
   if (clientId === undefined) {
     return { status: 'not_configured' };
   }
   try {
-    const redirectUri = AuthSession.makeRedirectUri({ scheme: 'nex32' });
+    // Web: the browser origin itself (Web application client). Native: the
+    // reverse-client scheme Google accepts for installed apps — its prefix is
+    // registered in app.json "scheme" so the OS routes the redirect back.
+    const redirectUri =
+      platform === 'web'
+        ? AuthSession.makeRedirectUri({ scheme: 'nex32' })
+        : nativeGoogleRedirectUri(clientId);
     const request = new AuthSession.AuthRequest({
       clientId,
       scopes: ['openid', 'profile', 'email'],

@@ -20,8 +20,10 @@ const {
   STORED_CLIENT_ID_TIMEOUT_MS,
   clearStoredGoogleClientId,
   clientIdProjectNumber,
+  envGoogleClientId,
   loadStoredGoogleClientId,
   looksLikeGoogleWebClientId,
+  nativeGoogleRedirectUri,
   normalizeClientId,
   resolveGoogleClientId,
   saveStoredGoogleClientId,
@@ -131,5 +133,46 @@ describe('resolveGoogleClientId', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('envGoogleClientId', () => {
+  const previousWeb = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+  const previousAndroid = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
+
+  afterEach(() => {
+    if (previousWeb === undefined) {
+      delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+    } else {
+      process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = previousWeb;
+    }
+    if (previousAndroid === undefined) {
+      delete process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
+    } else {
+      process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID = previousAndroid;
+    }
+  });
+
+  it('prefers the Android client on native and falls back to the web value (happy path + edge)', () => {
+    process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID = '1111111111-android.apps.googleusercontent.com';
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = '2222222222-web.apps.googleusercontent.com';
+    expect(envGoogleClientId('native')).toBe('1111111111-android.apps.googleusercontent.com');
+    expect(envGoogleClientId('web')).toBe('2222222222-web.apps.googleusercontent.com');
+    delete process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
+    expect(envGoogleClientId('native')).toBe('2222222222-web.apps.googleusercontent.com');
+  });
+});
+
+describe('nativeGoogleRedirectUri', () => {
+  it('reverses a Google client ID into the installed-app redirect (happy path)', () => {
+    expect(nativeGoogleRedirectUri('1234567890-abcdefg.apps.googleusercontent.com')).toBe(
+      'com.googleusercontent.apps.1234567890-abcdefg:/oauth2redirect',
+    );
+  });
+
+  it('still produces the scheme for unexpected input (edge)', () => {
+    expect(nativeGoogleRedirectUri('not-a-google-id')).toBe(
+      'com.googleusercontent.apps.not-a-google-id:/oauth2redirect',
+    );
   });
 });

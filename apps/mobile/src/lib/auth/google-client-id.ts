@@ -1,7 +1,9 @@
 import { getSetting, setSetting } from '../db';
 
 /**
- * Google OAuth **web client ID** resolution.
+ * Google OAuth client ID resolution — the **Web application client** in the
+ * browser and the **Android client** on installed builds (both are public
+ * identifiers).
  *
  * The client ID is a public identifier, not a secret, so it lives in on-device
  * SQLite next to the other preferences. It used to come only from
@@ -19,9 +21,31 @@ export function normalizeClientId(value: string | null | undefined): string | nu
   return trimmed.length > 0 ? trimmed : null;
 }
 
-/** The client ID inlined by Expo at build time, if the build had one. */
-export function envGoogleClientId(): string | null {
-  return normalizeClientId(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID);
+/** Which Google OAuth client a caller needs: a browser origin or an installed app. */
+export type GoogleClientIdPlatform = 'web' | 'native';
+
+/**
+ * The client ID inlined by Expo at build time, if the build had one. Web
+ * builds bake the Web application client; installed builds bake the Android
+ * client. Native falls back to the web value so older setups keep working.
+ */
+export function envGoogleClientId(platform: GoogleClientIdPlatform = 'web'): string | null {
+  const raw =
+    platform === 'web'
+      ? process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
+      : process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ??
+        process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+  return normalizeClientId(raw);
+}
+
+/**
+ * Google's redirect target for installed-app browser flows: the client ID
+ * reversed, with an `oauth2redirect` path. The prefix before `:` is registered
+ * in `app.json` `scheme` so Android/iOS route the redirect back into the app.
+ * Probe-verified 2026-10-19 (see docs/GOOGLE-SIGNIN-SETUP.md).
+ */
+export function nativeGoogleRedirectUri(clientId: string): string {
+  return `com.googleusercontent.apps.${clientId.replace(/\.apps\.googleusercontent\.com$/i, '')}:/oauth2redirect`;
 }
 
 /** Client ID stored from Settings, if any. */
@@ -74,8 +98,10 @@ async function loadStoredGoogleClientIdWithTimeout(): Promise<string | null> {
  * Stored value wins over the build-time value when it resolves in time; a hung
  * read falls back to the env value instead of blocking sign-in forever.
  */
-export async function resolveGoogleClientId(): Promise<string | null> {
-  return (await loadStoredGoogleClientIdWithTimeout()) ?? envGoogleClientId();
+export async function resolveGoogleClientId(
+  platform: GoogleClientIdPlatform = 'web',
+): Promise<string | null> {
+  return (await loadStoredGoogleClientIdWithTimeout()) ?? envGoogleClientId(platform);
 }
 
 /**

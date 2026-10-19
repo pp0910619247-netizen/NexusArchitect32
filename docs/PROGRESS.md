@@ -221,3 +221,13 @@
 - **Google client-ID audit (หลักฐานจริง)**: console มี client เดียว = type **Android** (package `com.yuri1921.nexusarchitect` + SHA-1 debug keystore ที่ตรงกับ APK v1.0.1) — ค่าที่ bake **ไม่ได้พิมพ์ผิด**: loopback `http://localhost:8081` → "The loopback flow has been blocked"; https อื่น → `redirect_uri_mismatch`; reverse-client scheme → "Custom URI scheme is not enabled for your Android client" ⇒ เว็บต้องมี **Web application client** ใหม่ และมือถือต้องติ๊ก **Enable custom URI scheme**. คู่มือ owner: `docs/GOOGLE-SIGNIN-SETUP.md`.
 - Gates รอบนี้: `pnpm typecheck` 0 (7 tasks) · `pnpm lint` 0 · `pnpm test` 0 (7 tasks; mobile 185/185 ตรงรันสด, backend 293/293 จาก run เดียวกัน).
 - ค้างรอ owner: (A) สร้าง Web client (localhost:8081 + โดเมน prod) ส่ง ID มา rebake, (B) ติ๊ก Enable custom URI scheme → probe + ปรับ native redirect + rebuild APK.
+
+## 2026-10-19 (night) — Google Sign-In ปลดล็อกครบ: เว็บผ่านจริง + native พร้อม rebuild
+
+- Owner ทำครบ: สร้าง **Web application client** (`87148179267-mtdqb71312vhe52oplho781733rbd4oa…`) + เปิด **"Enable custom URI scheme"** ให้ Android client; เปลี่ยนชื่อ client ทั้ง 2 เป็น "Nexus Architect" (ชื่อ consent brand บนหน้า Google ยังเป็น "Nex32" — อยู่ที่ Branding → App name).
+- Probe จากเบราว์เซอร์จริง 4 ตัว: P1 web+`localhost:8081` → ถึงหน้า sign-in (loopback ไม่ block แล้ว) · P2 android+`com.googleusercontent.apps.<id>:/oauth2redirect` → ผ่าน · P3 android+`com.yuri1921.nexusarchitect:/oauth2redirect` → ผ่าน · P4 `nex32://` → policy block (scheme ต้องมีจุด).
+- Rebake: `eas.json` (preview+production) web var = web client ใหม่ + เพิ่ม `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`; `.env` + `.env.example` ตรงกัน; `app.json` scheme = `["nex32", "com.googleusercontent.apps.87148179267-edb2bou98lsdg0o8k9l1ic4ojpp9futa"]`; สคริปต์เช็ค 4 จุด = `ALL CHECKS PASSED`.
+- โค้ด: `envGoogleClientId(platform)` / `resolveGoogleClientId(platform)` แยก web/native (ไฟล์ google-client-id ยัง node-safe ไม่มี import react-native) + `nativeGoogleRedirectUri()` pure function + `google-sign-in.ts` เลือก redirect ตาม `Platform.OS`; เทสต์ใหม่ 3 ตัว.
+- ทดสอบจริงบนพรีวิว: รีสตาร์ท dev server (`.env` ต้อง restart ถึงจะ inline ใหม่) → กดปุ่ม → popup เปิดด้วย client_id ใหม่ + `redirect_uri=http://localhost:8081` + PKCE S256 + state, หน้า sign-in ของ Google ยอมรับ → รอ owner กรอกบัญชีเพื่อจบ flow (ถ้าโดน "Access blocked" ต้องเพิ่มบัญชีใน Test users).
+- Gates: mobile tests **188/188** · mobile typecheck 0 · repo lint 0.
+- เหลือ: rebuild APK เพื่อทดสอบ native redirect บนเครื่องจริง.

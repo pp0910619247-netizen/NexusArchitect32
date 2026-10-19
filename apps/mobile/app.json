@@ -5,7 +5,7 @@
     "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "nex32",
+    "scheme": ["nex32", "com.googleusercontent.apps.87148179267-edb2bou98lsdg0o8k9l1ic4ojpp9futa"],
     "userInterfaceStyle": "automatic",
     "android": {
       "permissions": [
