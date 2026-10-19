@@ -66,7 +66,7 @@ commitment ของคำตอบ. โหนดรับ**คำตอบแ�
 ตั้งค่า (ดู `.env.example`):
 
 ```bash
-POLYGON_RPC_URL=https://polygon-rpc.com   # override ได้ (ต้องตอบ chainId 137)
+POLYGON_RPC_URL=https://polygon-bor-rpc.publicnode.com   # override ได้ (ต้องตอบ chainId 137)
 ANCHOR_CONTRACT_ADDRESS=0x…        # deploy ด้วย script ใน packages/contracts (DeployMilestoneAnchor)
 ANCHOR_PRIVATE_KEY=0x…             # wallet ที่เป็น owner ของ contract และมี POL บน Polygon mainnet สำหรับ gas
 POLYGONSCAN_API_KEY=               # ใช้เฉพาะตอน verify source (O3) — ไม่ใส่ค่าจริงในไฟล์ที่ commit

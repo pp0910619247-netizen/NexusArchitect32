@@ -24,7 +24,7 @@ export const MILESTONE_ANCHOR_ABI = parseAbi([
 export const MAINNET_CHAIN_ID = 137;
 
 /** Public mainnet gateway used when POLYGON_RPC_URL is unset. */
-export const DEFAULT_POLYGON_RPC_URL = 'https://polygon-rpc.com';
+export const DEFAULT_POLYGON_RPC_URL = 'https://polygon-bor-rpc.publicnode.com';
 
 export interface MilestoneAnchorInput {
   readonly blockHeight: number;

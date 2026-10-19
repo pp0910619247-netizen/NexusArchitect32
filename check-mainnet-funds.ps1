@@ -10,7 +10,7 @@ foreach ($line in (Get-Content $envPath)) {
   if ($i -gt 0) { $envMap[$t.Substring(0, $i).Trim()] = $t.Substring($i + 1).Trim() }
 }
 $rpc = $envMap['POLYGON_RPC_URL']
-if ([string]::IsNullOrWhiteSpace($rpc)) { $rpc = 'https://polygon-rpc.com' }
+if ([string]::IsNullOrWhiteSpace($rpc)) { $rpc = 'https://polygon-bor-rpc.publicnode.com' }
 $env:PATH = "$env:USERPROFILE\.foundry\bin;" + $env:PATH
 
 $chainId = (& cast chain-id --rpc-url $rpc 2>$null).Trim()

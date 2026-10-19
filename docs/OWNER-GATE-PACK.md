@@ -2,9 +2,10 @@
 
 > Prepared 2026-10-19 by the agent team. Everything below is verified by the
 > dry-run rehearsal: `docs/E2E-DRYRUN.md` (61/61 checks, exit 0).
-> **No mainnet transaction will be sent until the owner completes O1-O4 and
-> explicitly approves (O5).** Deploy scripts refuse to broadcast without
-> `-Broadcast` **and** `APPROVED_MAINNET=YES` (per-instance approval).
+> **No mainnet transaction will be sent until the owner completes O1a/O1b/O2/O2b
+> (O3/O4 are conveniences) and explicitly approves (O5).** Deploy scripts refuse
+> to broadcast without `-Broadcast` **and** `APPROVED_MAINNET=YES` (per-instance
+> approval).
 
 ## Ready state (verified)
 
@@ -18,6 +19,12 @@
   contracts, 0 High; keys rotated 2026-10-19.
 - Dry-run: full circle green on anvil chain 137 (deploys → mining → injections →
   restart → anchor tx → signed snapshot → bake → web → tamper rejection).
+- Env prep (2026-10-19, secrets stay in `packages/backend/.env` only): dead RPC
+  replaced; `ANCHOR_OWNER` = node wallet (rehearsed on anvil-137: `owner()` read
+  back OK); `QUIZ_ANSWER_INDEX` = the bank's own `answerIndex` for w2-000001;
+  `QUIZ_ANSWER_SALT` = fresh 32 random bytes (never printed/committed); stale
+  `ANCHOR_CONTRACT_ADDRESS` cleared (it has no code on mainnet). Quizset deploy
+  simulated against mainnet: **SIMULATION COMPLETE, no broadcast**.
 
 ## Owner actions (in order)
 
@@ -27,11 +34,15 @@ git history and must be considered public. Revoke/rotate it in the Alchemy
 dashboard (Apps → key → Regenerate). If history-rewrite is ever done, this key
 must already be dead.
 
-### O1b — Confirm the old deployer was never used
-Old address `0xc440a6d5a28eBF685E085ED6716dcFF17e074125` (from the initial
-commit's `contracts/.env.example`) is treated as compromised forever. Confirm it
-holds/has held no funds and was never used for a real deploy. New wallets were
-generated for this launch and were never committed:
+### O1b — The old address holds real funds (check done, action needed)
+Old address `0xc440a6d5a28eBF685E085ED6716dcFF17e074125` (leaked-key address from
+the initial commit) is treated as compromised forever. **Checked 2026-10-19: it
+holds 9.694 POL on Polygon mainnet** (read-only `cast balance`, recorded in the
+logs). Move that POL to a wallet whose key you control — soon, because any copy
+of the leaked key can move it too. It must also never be used as the vesting
+recipient (see O2b).
+
+New wallets were generated for this launch and were never committed:
 - deployer: `0x5605b5cdA64A248a150CBEaA0158F52a79bEd837`
 - anchor (node signer): `0x746356f8a7B298A3905468417741C02eA434Ef76`
 (private keys live only in `packages/backend/.env`, gitignored)
@@ -49,6 +60,20 @@ Measured gas from the dry-run (see `docs/E2E-DRYRUN.md`):
 - deployer `0x5605…bEd837`: **1.5 POL** (one deploy set even at 100 gwei + retry buffer)
 - anchor `0x7463…4Ef76`: **15 POL** (≈2–6 years of automatic milestones depending
   on gas price; top-up policy: alert below 5 POL)
+
+### O2b — Give a new TEAM_VESTING_ADDRESS (blocks the core deploy)
+`packages/backend/.env` currently has
+`TEAM_VESTING_ADDRESS=0xc440a6d5a28eBF685E085ED6716dcFF17e074125` — the
+compromised address above. The core deploy would vest the team allocation to it.
+Reply with a fresh Polygon address you control (hardware wallet / multisig
+recommended); it goes into `.env` before the run.
+
+### RPC note
+`POLYGON_RPC_URL` pointed at `https://polygon-rpc.com`, which now answers
+`401 tenant disabled`. Replaced 2026-10-19 with the tested public endpoint
+`https://polygon-bor-rpc.publicnode.com` (`.env` + all script defaults). If you
+want your own paid endpoint (e.g. a fresh Alchemy key after O1a), send the URL
+and it is a one-line swap before the run.
 
 ### O3 — Polygonscan API key
 Create a free key at polygonscan.com → paste into
@@ -80,19 +105,21 @@ That authorizes *this instance* of the deploy run only.
    confirm chainId 137 via RPC, `check-mainnet-funds.ps1` shows both balances.
 2. Core: `deploy-mainnet-core.ps1 -Broadcast` (simulates first; then broadcasts
    with `--slow`, one tx at a time).
-3. Anchor: `deploy-mainnet-anchor.ps1 -Broadcast` (owner = anchor wallet).
-4. Verify: Polygonscan verify for every address (needs O3).
-5. Record: create `packages/contracts/deployments/mainnet.json` (schema in
+3. Anchor: `deploy-mainnet-anchor.ps1 -Broadcast` (owner = node wallet `0x7463…4Ef76`).
+4. Quiz set: `deploy-mainnet-quizset.ps1 -Broadcast` (env prepared + rehearsed;
+   mainnet simulation already reaches “SIMULATION COMPLETE”).
+5. Verify: Polygonscan verify for every address (needs O3).
+6. Record: create `packages/contracts/deployments/mainnet.json` (schema in
    `deployments/README.md`), update `packages/backend/.env`
    (`ANCHOR_CONTRACT_ADDRESS`), fill `apps/nex32scan/src/lib/chain-contracts.ts`
    `MAINNET_DEPLOYMENTS`, refresh web copy (“contracts pending” → live).
-6. Snapshot + explorer: `chain:export` (signed) → bake → push web repo
+7. Snapshot + explorer: `chain:export` (signed) → bake → push web repo
    (auto-deploy) → smoke the live site (`/api/explorer` height matches).
-7. Anchor smoke on mainnet: one real `recordMilestone(949000)` from the node
+8. Anchor smoke on mainnet: one real `recordMilestone(949000)` from the node
    wallet, read back.
-8. Tag `v1.0.0-mainnet`; append PROGRESS/DECISIONS.
-9. Rollback: contracts are owner-controlled (pause on anchor); the node’s
-   `ANCHOR_CONTRACT_ADDRESS` can be repointed; no upgrade proxies are used.
+9. Tag `v1.0.0-mainnet`; append PROGRESS/DECISIONS.
+10. Rollback: contracts are owner-controlled (pause on anchor); the node’s
+    `ANCHOR_CONTRACT_ADDRESS` can be repointed; no upgrade proxies are used.
 
 ## Will NOT happen without O5
 

@@ -12,7 +12,7 @@ foreach ($line in (Get-Content $envPath)) {
   if ($i -gt 0) { $envMap[$t.Substring(0, $i).Trim()] = $t.Substring($i + 1).Trim() }
 }
 $rpc = $envMap['POLYGON_RPC_URL']
-if ([string]::IsNullOrWhiteSpace($rpc)) { $rpc = 'https://polygon-rpc.com' }
+if ([string]::IsNullOrWhiteSpace($rpc)) { $rpc = 'https://polygon-bor-rpc.publicnode.com' }
 if ([string]::IsNullOrWhiteSpace($Contract)) { $Contract = $envMap['ANCHOR_CONTRACT_ADDRESS'] }
 if ([string]::IsNullOrWhiteSpace($Contract)) { Write-Output 'MISSING_CONTRACT_ADDRESS'; exit 1 }
 

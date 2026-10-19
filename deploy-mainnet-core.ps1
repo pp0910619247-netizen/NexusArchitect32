@@ -20,7 +20,7 @@ foreach ($line in (Get-Content $envPath)) {
 }
 
 $rpc = $envMap['POLYGON_RPC_URL']
-if ([string]::IsNullOrWhiteSpace($rpc)) { $rpc = 'https://polygon-rpc.com' }
+if ([string]::IsNullOrWhiteSpace($rpc)) { $rpc = 'https://polygon-bor-rpc.publicnode.com' }
 $env:PRIVATE_KEY = $envMap['DEPLOYER_PRIVATE_KEY']
 $env:TEAM_ADDRESS = $envMap['TEAM_VESTING_ADDRESS']
 if ([string]::IsNullOrWhiteSpace($env:PRIVATE_KEY) -or [string]::IsNullOrWhiteSpace($env:TEAM_ADDRESS)) {

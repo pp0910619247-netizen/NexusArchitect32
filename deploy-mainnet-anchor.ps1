@@ -18,7 +18,7 @@ foreach ($line in (Get-Content $envPath)) {
 }
 
 $rpc = $envMap['POLYGON_RPC_URL']
-if ([string]::IsNullOrWhiteSpace($rpc)) { $rpc = 'https://polygon-rpc.com' }
+if ([string]::IsNullOrWhiteSpace($rpc)) { $rpc = 'https://polygon-bor-rpc.publicnode.com' }
 $env:PRIVATE_KEY = $envMap['DEPLOYER_PRIVATE_KEY']
 if ([string]::IsNullOrWhiteSpace($env:PRIVATE_KEY)) { Write-Output 'MISSING_DEPLOYER_KEY'; exit 1 }
 if (-not [string]::IsNullOrWhiteSpace($envMap['ANCHOR_OWNER'])) { $env:ANCHOR_OWNER = $envMap['ANCHOR_OWNER'] }
