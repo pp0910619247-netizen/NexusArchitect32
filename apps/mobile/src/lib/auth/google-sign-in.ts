@@ -2,10 +2,12 @@ import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 import { nativeGoogleRedirectUri, resolveGoogleClientId } from './google-client-id';
+import { classifyAuthError, nativeAuthCode, webAccessToken } from './google-auth-response';
 import { secureDelete, secureGet, secureSet } from '../secure-item';
 
 /**
- * Google Sign-In via expo-auth-session (authorization-code + PKCE).
+ * Google Sign-In via expo-auth-session: authorization-code + PKCE on native,
+ * implicit token on web (see the flow comment inside `signInWithGoogle`).
  *
  * The client ID is a **public identifier**, not a secret: it is baked into
  * release builds at build time via `.env` / `eas.json` (see
@@ -73,30 +75,48 @@ export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
       platform === 'web'
         ? AuthSession.makeRedirectUri({ scheme: 'nex32' })
         : nativeGoogleRedirectUri(clientId);
+    const isWeb = platform === 'web';
+    // Google's "Web application" clients are confidential clients: the token
+    // endpoint rejects a secretless exchange ("client_secret is missing").
+    // A static SPA cannot hold a secret, so the browser uses the implicit
+    // grant and reads the access token from the redirect fragment. Native
+    // keeps authorization-code + PKCE (Android client, no secret involved).
     const request = new AuthSession.AuthRequest({
       clientId,
       scopes: ['openid', 'profile', 'email'],
       redirectUri,
-      usePKCE: true,
+      responseType: isWeb ? AuthSession.ResponseType.Token : AuthSession.ResponseType.Code,
+      usePKCE: !isWeb,
     });
     const result = await request.promptAsync(DISCOVERY);
-    if (result.type !== 'success' || typeof result.params.code !== 'string') {
+    if (result.type === 'error') {
+      return { status: classifyAuthError(result.errorCode ?? undefined) };
+    }
+    if (result.type !== 'success') {
       return { status: 'dismissed' };
     }
-    const token = await AuthSession.exchangeCodeAsync(
-      {
-        clientId,
-        code: result.params.code,
-        redirectUri,
-        extraParams: { code_verifier: request.codeVerifier ?? '' },
-      },
-      DISCOVERY,
-    );
-    if (token.accessToken === undefined || token.accessToken === null) {
+    let accessToken: string | null = isWeb ? webAccessToken(result.params) : null;
+    if (!isWeb) {
+      const code = nativeAuthCode(result.params);
+      if (code === null) {
+        return { status: 'error' };
+      }
+      const token = await AuthSession.exchangeCodeAsync(
+        {
+          clientId,
+          code,
+          redirectUri,
+          extraParams: { code_verifier: request.codeVerifier ?? '' },
+        },
+        DISCOVERY,
+      );
+      accessToken = token.accessToken ?? null;
+    }
+    if (accessToken === null) {
       return { status: 'error' };
     }
     const response = await fetch(USERINFO_ENDPOINT, {
-      headers: { Authorization: `Bearer ${token.accessToken}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (!response.ok) {
       return { status: 'error' };

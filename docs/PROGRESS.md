@@ -231,3 +231,10 @@
 - ทดสอบจริงบนพรีวิว: รีสตาร์ท dev server (`.env` ต้อง restart ถึงจะ inline ใหม่) → กดปุ่ม → popup เปิดด้วย client_id ใหม่ + `redirect_uri=http://localhost:8081` + PKCE S256 + state, หน้า sign-in ของ Google ยอมรับ → รอ owner กรอกบัญชีเพื่อจบ flow (ถ้าโดน "Access blocked" ต้องเพิ่มบัญชีใน Test users).
 - Gates: mobile tests **188/188** · mobile typecheck 0 · repo lint 0.
 - เหลือ: rebuild APK เพื่อทดสอบ native redirect บนเครื่องจริง.
+
+### แก้ web flow: implicit token (หลังเจอ 400 จาก token endpoint)
+
+- หลักฐานจาก network body: `POST https://oauth2.googleapis.com/token` → `400 {"error":"invalid_request","error_description":"client_secret is missing."}` (4 ครั้ง) — Google Web-application client เป็น confidential client, SPA แลก code แบบ secretless ไม่ได้
+- แก้: เว็บใช้ `response_type=token` (implicit) อ่าน `access_token` จาก fragment + userinfo; native คง authorization-code + PKCE; เพิ่ม `google-auth-response.ts` (pure helpers) + 6 tests
+- ผลจริง: ล็อกอิน `tanayut0108@gmail.com` สำเร็จ → main app; `userinfo` 200, ไม่มี POST ไป token endpoint; reload แล้วยังล็อกอิน (session persist)
+- Gates: mobile **194/194** · typecheck 0 · lint 0
