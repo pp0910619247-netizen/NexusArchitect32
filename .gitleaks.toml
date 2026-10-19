@@ -1,0 +1,48 @@
+# gitleaks policy — Nexus Architect (created 2026-10-19)
+#
+# หลักการ: allowlist ให้แคบที่สุด (ผูกกับ commit / path / บรรทัดจริง) —
+# ห้าม allowlist กว้างที่อาจกลบของจริงในอนาคต
+#
+# ทุก allowlist ด้านล่างผ่านการ triage แล้ว — หลักฐานเต็มอยู่ที่ docs/SECURITY-NOTES.md
+# สแกน: gitleaks detect --source . (gitleaks v8.30.1, 2026-10-19)
+
+title = "Nexus Architect gitleaks policy"
+
+# 1) Vendored dependency test vectors (OpenZeppelin cryptography fixtures).
+#    ไม่ใช่ secret ของโปรเจกต์ — upstream library ทดสอบ RSA/ECDSA ด้วยคีย์ตัวอย่าง
+[[allowlists]]
+description = "Vendored OpenZeppelin test fixtures (upstream, not project secrets)"
+paths = ['''packages/contracts/lib/.*''']
+
+# 2) Initial commit (2026-10-02) — runtime artifacts committed by accident ก่อน .gitignore แข็ง
+#    Triaged: test session tokens ที่หมดอายุตั้งแต่ 2026-10-02 + Next.js build-time keys
+#    (regenerate ทุกครั้งที่ build; ไม่ใช่ credential ของระบบ) — ผูกกับ initial commit เท่านั้น
+[[allowlists]]
+description = "Initial-commit accidental artifacts (expired/regenerated; docs/SECURITY-NOTES.md)"
+condition = "AND"
+commits = ['''5db18ff4f72504f7192323fd87a8b1e33fbf9646''']
+paths = [
+  '''packages/backend/test/\.tmp-admin.*''',
+  '''apps/nex32scan/\.next/.*''',
+]
+
+# 3) Initial commit — real deploy key เคยถูก commit ใน contracts/.env.example
+#    Triaged 2026-10-19: address 0xc440a6d5a28eBF685E085ED6716dcFF17e074125 (anchor/deployer ยุค Amoy)
+#    ⛔ compromised forever — ห้ามใช้/ห้ามเติมเงิน — rotate ออกแล้ว 2026-10-19
+#       (deployer ใหม่ 0x5605b5cd…, anchor ใหม่ 0x746356f8…)
+#    ผูกกับ initial commit เท่านั้น — ถ้ามี real key ใหม่ในไฟล์นี้จะยังถูกจับ
+[[allowlists]]
+description = "Initial-commit deploy key in .env.example (rotated 2026-10-19; never reuse)"
+condition = "AND"
+commits = ['''5db18ff4f72504f7192323fd87a8b1e33fbf9646''']
+paths = ['''packages/contracts/\.env\.example''']
+
+# 4) Alchemy Amoy RPC key ที่เคย hardcode ใน verify-oct12.ps1 (commit ace9bc1f, ลบไฟล์ 2026-10-19)
+#    Owner action O1: revoke/rotate key นี้ที่ Alchemy dashboard (เป็น key ฝั่ง Amoy)
+#    ผูกกับ path + รูปแบบ URL จริง — ไฟล์อื่น/คีย์อื่นไม่ถูกกลบ
+[[allowlists]]
+description = "verify-oct12.ps1 hardcoded Amoy Alchemy key (file deleted; revoke pending owner O1)"
+condition = "AND"
+paths = ['''verify-oct12\.ps1''']
+regexTarget = "line"
+regexes = ['''polygon-amoy\.g\.alchemy\.com''']
