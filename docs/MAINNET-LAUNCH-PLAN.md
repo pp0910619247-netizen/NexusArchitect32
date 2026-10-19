@@ -34,7 +34,8 @@ Mainnet live = ครบทุกข้อ:
 - กัน secret: `packages/backend/data/` → `.gitignore` (admin credential store)
 - ตรวจ junction native `D:\nm` ยังสมบูรณ์ (LinkType: Junction) — **ห้ามรัน `pnpm install`** ตลอดงานนี้
 
-### P1 — Mainnet sweep + ปิด WIP (ขนาน 4 สาย)
+### P1 — Mainnet sweep + ปิด WIP (ขนาน 4 สาย) — ✅ เสร็จ 2026-10-19
+สถานะ: A `9b936e4` (forge 59/59) · B `e098042` (293/293) · C = web/indexer/shared commit (94+20+52) · D `48bb634` (183/183) · security `d87e01c`/`2420d29` · ops `02e032f`
 | สาย | ขอบเขต | งานหลัก |
 |---|---|---|
 | A | `packages/contracts/**` | 137 ทั้งหมด + ซ่อม forge แดง + fuzz/invariant + dry-run scripts |
@@ -44,32 +45,35 @@ Mainnet live = ครบทุกข้อ:
 
 เกตต่อสาย: typecheck/lint/test ของ package (contracts = forge) + แนบหลักฐานในรายงาน
 
-### P2 — Dry-run E2E บนเครื่อง (เทสเน็ต)
-- `anvil --chain-id 137` → deploy ครบ → quiz set → 3 miners → close → claim → wei-check
-- backend chain node + anchor worker ชี้ anvil → milestone anchored จริง
-- export → bake (signed) → explorer serve → ตรวจ EN/TH + snapshot verify
-- failure injection: duplicate answer 409 · wrong salt · rate limit 429 · restart/resume · peer reorg (มีเทสต์เดิม — รันซ้ำเป็นหลักฐาน)
+### P2 — Dry-run E2E บนเครื่อง (เทสเน็ต) — ✅ เสร็จ 2026-10-19: **61/61, exit 0**
+- หลักฐาน + วิธีรัน: `docs/E2E-DRYRUN.md` (stamp `20261019-141554`) — anvil chain 137 → forge broadcast deploy ครบ (core/anchor/quizset) → quiz node จริง → 4 บล็อกมีผู้ชนะ → 409/429 + Retry-After → restart node → `recordMilestone` tx จริง + read-back → signed export + verify อิสระ → bake + `next build` → เว็บเสิร์ฟ signed snapshot ขณะโหนดปิด → tamper ถูกปฏิเสธทั้ง baked และ file mode
+- ไม่ครอบคลุมสด (มี unit/integration แทน): milestone อัตโนมัติที่ height 1,000 (ต้องรันหลายชั่วโมง) · peer reorg สด · Playwright/axe (ย้ายไป P3-deferred)
+- gas วัดจริง: deploy set **7,678,772** · `recordMilestone` **163,825** → เป็นฐานคิดงบ O2 ใน `docs/OWNER-GATE-PACK.md`
 
-### P3 — Pro-grade extras
-- contracts fuzz/invariant (อยู่ในสาย A)
-- E2E web (Playwright + axe) — standalone tool dir (npm; ไม่แตะ pnpm workspace)
-- CSP nonce (P1-2) — ถ้าเสี่ยง/เกินเวลา: เลื่อนพร้อมเหตุผลบันทึก
-- CI: contracts fuzz, snapshot-signing docs, mainnet refs
+### P3 — Pro-grade extras (บางส่วน)
+- ✅ contracts fuzz (Tokenomics fuzz ผ่าน; forge 59/59) — invariant เต็มรูปแบบทดแทนด้วย fuzz + happy-path tests (รายงานสาย A)
+- ✅ CI mainnet-only guard — job `gates` fail ถ้า shippable code กลับไปอ้าง Amoy/80002
+- ☐ E2E web (Playwright + axe) — deferred: เลี่ยง npm นอก workspace ในช่วงก่อน deploy; บันทึกพร้อมเหตุผล
+- ☐ CSP nonce — deferred (เดิม) — บันทึกพร้อมเหตุผล
 
-### P4 — Security & owner gate
-- Slither (ถ้าติดตั้งได้) + triage · gitleaks history scan (หรือหลักฐาน CI) · pnpm audit อัปเดต accepted-risk
-- Owner queue (รอเจ้าของ):
-  - **O1 key rotation** — สร้าง deployer/anchor key ชุดใหม่ (ห้ามใช้ชุดที่เคยหลุด; §6) · รวม Alchemy RPC key ที่เคยฝังใน `verify-oct12.ps1` (ถูกลบในรอบนี้ — ต้อง revoke/rotate ที่ Alchemy dashboard เช่นกัน)
-  - **O2 งบ gas** — เติม POL เข้า address ที่แจ้ง (ประเมินจาก dry-run)
-  - **O3 Polygonscan API key** — สำหรับ verify source
-  - **O4 อนุมัติ broadcast ต่อครั้ง** (§9) — จะขอพร้อมคำสั่งเป๊ะ + ประมาณการ gas
-  - **O5 hosting quiz node** — ตอนนี้เป็น LAN dev; ตัดสินใจรอบถัดไป (ไม่บล็อก mainnet contracts)
+### P4 — Security & owner gate — ✅ ฝั่งเราเสร็จ 2026-10-19 (รอเจ้าของ O1a/O1b/O2/O3/O4)
+- ✅ gitleaks history 327→0 (scoped allowlist; `docs/SECURITY-NOTES.md`) · slither 26 contracts 0 High triaged · keys หมุนแล้ว (key ใหม่ใน `packages/backend/.env` เท่านั้น)
+- Owner queue (คำสั่ง/ตัวเลขครบใน `docs/OWNER-GATE-PACK.md`):
+  - **O1a revoke/rotate** Alchemy key ที่หลุดใน `verify-oct12.ps1` (ประวัติ git ยังมี — ถือว่า public)
+  - **O1b ยืนยัน** deployer เดิม `0xc440…4125` ไม่เคยถูกใช้/ไม่มีเงิน (compromised ตลอดไป)
+  - **O2 งบ gas** — เติม deployer `0x5605…bEd837` **1.5 POL** · anchor `0x7463…4Ef76` **15 POL**
+  - **O3 Polygonscan API key** — ใส่ `packages/backend/.env` เอง (ห้ามส่งในแชท)
+  - **O4 Vercel env** — ตั้ง `NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY` (public key ครึ่งเดียว ดู OWNER-GATE-PACK)
+  - **O5 อนุมัติ broadcast ต่อครั้ง** (§9) — ข้อความ: “อนุมัติ mainnet — deploy ได้”
+  - O6 hosting quiz node — defer (ไม่บล็อก contracts)
 
-### P5 — Deploy mainnet (หลัง O1–O4)
-- simulate ก่อน (`forge script --rpc-url` ไม่ broadcast) → ตรวจ gas
-- broadcast ลำดับ: `Deploy.s.sol` → `DeployMilestoneAnchor` → `DeployQuizQuestionSet` + บันทึก address/tx
-- verify source → `deployments/mainnet.json` + web registry + backend `.env`
-- smoke: anchor 1 milestone จริง + ตรวจ explorer/เว็บ
+### P5 — Deploy mainnet (หลัง O1–O5) — ⏳ รอเจ้าของ
+- preflight: เคลียร์ `packages/contracts/broadcast/**` (กัน forge resume), เช็ค chainId 137, รัน `check-mainnet-funds.ps1`
+- simulate: `deploy-mainnet-core.ps1` (default = simulation เท่านั้น) → ตรวจ gas/address คาดหมาย
+- broadcast: `deploy-mainnet-core.ps1 -Broadcast` + `APPROVED_MAINNET=YES` → `deploy-mainnet-anchor.ps1 -Broadcast`; `--slow` ทีละ tx
+- verify source (Polygonscan) → `deployments/mainnet.json` (schema ใน `deployments/README.md`) + web registry (`chain-contracts.ts`) + backend `.env`
+- snapshot: `chain:export` (signed) → bake → push เว็บ repo (auto-deploy) → smoke `/api/explorer` เทียบ height
+- smoke: anchor 1 milestone จริงบน mainnet + read-back; ตรวจ explorer/เว็บ EN/TH
 
 ### P6 — Close-out
 - PROGRESS.md + DECISIONS entry + tag `v1.0.0-mainnet` + ตาราง งาน→สถานะ→หลักฐาน
@@ -82,4 +86,4 @@ Mainnet live = ครบทุกข้อ:
 - รายงานต้องมีคำสั่ง+ผลจริง; ห้ามอ้าง "เสร็จ" จาก mock/simulation
 
 ## Owner decisions queue
-O1 key rotation · O2 gas funding · O3 polygonscan key · O4 per-instance approval · O5 hosting (defer)
+O1a revoke Alchemy key · O1b ยืนยันที่อยู่เดิม · O2 gas funding (1.5 + 15 POL) · O3 polygonscan key · O4 Vercel verify key · O5 per-instance approval · O6 hosting (defer)

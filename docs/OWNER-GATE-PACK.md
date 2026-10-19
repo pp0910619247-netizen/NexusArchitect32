@@ -61,8 +61,17 @@ Set in the Vercel project (Production + Preview):
 (the public half of the snapshot signing key; without it the site treats signed
 snapshots as invalid and serves the empty state).
 
+### Audit note (AGENTS.md §9)
+Internal security work is complete: gitleaks history 327→0, Slither 26 contracts /
+0 High (all findings triaged), tokenomics fuzz, 642 JS tests + 59 forge tests, and
+the full-circle dry-run (61/61). AGENTS.md §9 additionally asks for an
+expert/human security audit before a real mainnet deploy. **No third-party audit
+has been commissioned.** Decide together with the approval:
+  - (a) accept the internal evidence pack as the audit for this launch (fast), or
+  - (b) commission an external audit first (deploy stays gated until it passes).
+
 ### O5 — Explicit approval
-Reply exactly: **“อนุมัติ mainnet — เดploy ได้”** (or “approved — deploy”).
+Reply exactly: **“อนุมัติ mainnet — deploy ได้”** (or “approved — deploy”).
 That authorizes *this instance* of the deploy run only.
 
 ## After approval — what runs (P5, in order)
