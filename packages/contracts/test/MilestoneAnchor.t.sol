@@ -4,8 +4,8 @@ pragma solidity 0.8.24;
 import {Test} from "forge-std/Test.sol";
 import {MilestoneAnchor} from "../src/MilestoneAnchor.sol";
 
-/// @dev MilestoneAnchor is Amoy-bound (chainId 80002), so every test runs
-///      under vm.chainId(80002); the constructor reverts anywhere else.
+/// @dev MilestoneAnchor is mainnet-bound (chainId 137), so every test runs
+///      under vm.chainId(137); the constructor reverts anywhere else.
 contract MilestoneAnchorTest is Test {
     address owner = address(0xA11CE);
     address attacker = address(0xB0B);
@@ -17,11 +17,11 @@ contract MilestoneAnchorTest is Test {
     MilestoneAnchor anchor;
 
     function setUp() public {
-        vm.chainId(80_002);
+        vm.chainId(137);
         anchor = new MilestoneAnchor(owner);
     }
 
-    function testConstructorRejectsNonAmoy() public {
+    function testConstructorRejectsNonMainnet() public {
         vm.chainId(1);
         vm.expectRevert(MilestoneAnchor.ChainMismatch.selector);
         new MilestoneAnchor(owner);
@@ -41,7 +41,7 @@ contract MilestoneAnchorTest is Test {
         assertEq(m.spanToBlockHash, spanTo);
         assertEq(m.totalCumulativeWork, 777);
         assertEq(m.anchoredAt, uint64(block.timestamp));
-        assertEq(anchor.chainIdBound(), 80_002);
+        assertEq(anchor.chainIdBound(), 137);
     }
 
     function testOnlyOwnerCanRecord() public {
@@ -86,6 +86,16 @@ contract MilestoneAnchorTest is Test {
         vm.prank(owner);
         vm.expectRevert(MilestoneAnchor.ChainMismatch.selector);
         anchor.recordMilestone(1_000, hash, spanFrom, spanTo, 1_000, 1);
+    }
+
+    function testPauseGuardsRejectForeignChain() public {
+        vm.chainId(1);
+        vm.startPrank(owner);
+        vm.expectRevert(MilestoneAnchor.ChainMismatch.selector);
+        anchor.pause();
+        vm.expectRevert(MilestoneAnchor.ChainMismatch.selector);
+        anchor.unpause();
+        vm.stopPrank();
     }
 
     function testPauseBlocksRecording() public {

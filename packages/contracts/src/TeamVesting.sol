@@ -9,18 +9,18 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @title Releases the fixed 20% team allocation in 13 equal quarterly installments.
-/// @dev TESTNET ONLY: constructor and {release} refuse any chain but Polygon
-///      Amoy (80002).
+/// @dev MAINNET ONLY: constructor and {release} refuse any chain but Polygon
+///      PoS mainnet (137).
 contract TeamVesting is Ownable2Step, Pausable, ReentrancyGuard {
     using SafeERC20 for IERC20;
     uint256 public constant ALLOCATION = 4_200_000 ether;
     uint256 public constant INTERVAL = 90 days;
-    /// @notice Polygon Amoy testnet chain ID (80002) - this contract is testnet-only
-uint256 public constant POLYGON_AMOY_CHAIN_ID = 80_002;
+    /// @notice Polygon PoS mainnet chain ID (137).
+    uint256 public constant POLYGON_MAINNET_CHAIN_ID = 137;
     IERC20 public immutable token;
     address public immutable beneficiary;
 
-    /// @notice Chain id this vesting is bound to (immutably Amoy).
+    /// @notice Chain id this vesting is bound to (immutably Polygon mainnet).
     uint256 public immutable chainIdBound;
 
     uint256 public startTime;
@@ -34,7 +34,7 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80_002;
     constructor(address initialOwner, address tokenAddress, address teamAddress, uint256 start) Ownable(initialOwner) {
         if (teamAddress == address(0) || tokenAddress == address(0)) revert InvalidAddress();
         chainIdBound = block.chainid;
-        if (block.chainid != POLYGON_AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch();
         token = IERC20(tokenAddress);
         beneficiary = teamAddress;
         startTime = start;
@@ -55,7 +55,7 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80_002;
     }
 
     function release() external onlyBeneficiary nonReentrant whenNotPaused {
-        if (block.chainid != POLYGON_AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch();
         uint256 amount = releasable();
         if (amount == 0) revert NothingToRelease();
         released += amount;

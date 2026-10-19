@@ -1,36 +1,35 @@
 #!/usr/bin/env bash
-# Finishes the Amoy quiz set: stores the item into the already-published
+# Finishes the mainnet quiz set: stores the item into the already-published
 # QuizQuestionSet, reveals the committed answer, then proves both by reading
 # the chain back over JSON-RPC (the read-back is the acceptance test — the
 # script's own log is not).
 #
-#   bash packages/contracts/script/amoy-finish-quiz.sh
+#   bash packages/contracts/script/mainnet-finish-quiz.sh
 #
 # Requires packages/contracts/.env (gitignored) with PRIVATE_KEY,
-# QUIZ_ANSWER_INDEX, QUIZ_ANSWER_SALT, POLYGON_AMOY_RPC_URL — plus QUIZ_REGISTRY below.
-# Testnet only: every forge script refuses a chainId other than 80002.
+# QUIZ_ANSWER_INDEX, QUIZ_ANSWER_SALT, POLYGON_RPC_URL — plus QUIZ_REGISTRY
+# (the address printed by DeployQuizQuestionSet.s.sol) in the environment.
+# Mainnet only: every forge script refuses a chainId other than 137.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
 
-# Registry deployed 2026-10-12 (set 1 = world-v2, bankRoot already published).
-QUIZ_REGISTRY="${QUIZ_REGISTRY:-0x4bbd14c40e009E9Dd328D84f3a081eb3575554Df}"
+QUIZ_REGISTRY="${QUIZ_REGISTRY:?QUIZ_REGISTRY missing — use the address printed by DeployQuizQuestionSet.s.sol}"
 QUIZ_SET_ID="${QUIZ_SET_ID:-1}"
 ITEM_ID="${ITEM_ID:-w2-000001}"
 export QUIZ_REGISTRY QUIZ_SET_ID
 
-# Amoy nodes reject a tip under 25 gwei, so forge's own estimate cannot be used.
-TIP=25000000000          # 25 gwei — the network floor
-MAXFEE=25000000063       # base fee (wei) + tip
-GAS_FLAGS=(--priority-gas-price "$TIP" --with-gas-price "$MAXFEE" --gas-estimate-multiplier 105)
+# Polygon PoS requires a priority fee around 25–30 gwei. Override with
+# QUIZ_TIP_WEI when the network floor moves; forge derives maxFeePerGas.
+TIP="${QUIZ_TIP_WEI:-30000000000}" # 30 gwei
+GAS_FLAGS=(--priority-gas-price "$TIP" --gas-estimate-multiplier 110)
 
 FORGE="${FORGE:-$HOME/.foundry/bin/forge}"
 CAST="${CAST:-$HOME/.foundry/bin/cast}"
 
 # Fill in only what the caller did not already provide. Anything exported in
 # front of the command wins, so the whole flow can be aimed at a throwaway
-# chain (see the local test in this package's README) without editing the file
-# that holds the real deployment key.
+# chain without editing the file that holds the real deployment key.
 while IFS= read -r line || [ -n "$line" ]; do
   line=${line%$'\r'}
   case "$line" in ''|'#'*) continue ;; esac
@@ -39,13 +38,20 @@ while IFS= read -r line || [ -n "$line" ]; do
   if [ -z "${!key-}" ]; then export "$key=${line#*=}"; fi
 done < .env
 
-RPC="${POLYGON_AMOY_RPC_URL:?POLYGON_AMOY_RPC_URL missing in packages/contracts/.env}"
+RPC="${POLYGON_RPC_URL:?POLYGON_RPC_URL missing in packages/contracts/.env}"
+RPC_CHAIN_ID=$("$CAST" chain-id --rpc-url "$RPC")
+if [ "$RPC_CHAIN_ID" != "137" ]; then
+  echo "STOP: $RPC reports chainId $RPC_CHAIN_ID — this flow is Polygon mainnet (137) only."
+  exit 2
+fi
+
 FUNDER=$("$CAST" wallet address --private-key "$PRIVATE_KEY")
 
-# --- preflight: enough POL for the 2.3M-gas item plus the reveal? ------------
+# --- preflight: enough POL for the item plus the reveal? ---------------------
 echo "== wallet $FUNDER"
 BALANCE_WEI=$("$CAST" balance "$FUNDER" --rpc-url "$RPC")
-NEEDED_WEI=$((2400000 * MAXFEE + 200000 * MAXFEE))   # item + reveal, gas-limit based
+GAS_PRICE=$("$CAST" gas-price --rpc-url "$RPC")
+NEEDED_WEI=$((2600000 * GAS_PRICE + 200000 * GAS_PRICE))   # item + reveal, gas-limit based
 echo "== balance $(echo "$BALANCE_WEI" | awk '{printf "%.6f", $1/1e18}') POL · needed ≈ $(echo "$NEEDED_WEI" | awk '{printf "%.6f", $1/1e18}') POL"
 # BigInt, not `[ -lt ]`: wei values overflow bash's 64-bit integers, and a
 # failed comparison there once let the guard pass silently. Fail CLOSED — if the
@@ -56,7 +62,7 @@ SHORTFALL=$(node -e '
   console.log(((need - bal) / 10n ** 12n).toString());
   process.exit(1);
 ' "$BALANCE_WEI" "$NEEDED_WEI") || {
-  echo "STOP: fund $FUNDER with ≈$(awk -v s="$SHORTFALL" 'BEGIN{printf "%.4f", s/1e6}') more POL from an Amoy faucet, then re-run."
+  echo "STOP: fund $FUNDER with ≈$(awk -v s="$SHORTFALL" 'BEGIN{printf "%.4f", s/1e6}') more POL, then re-run."
   exit 2
 }
 
@@ -103,7 +109,7 @@ if [ "$ANSWER" != "$QUIZ_ANSWER_INDEX" ]; then
   echo "FAIL: revealed answer $ANSWER != committed $QUIZ_ANSWER_INDEX"; exit 1
 fi
 # Name the chain and the RPC in the verdict: the same script also runs against a
-# local chain (chainId 80002) for rehearsal, and the log must not make that look
-# like a real Amoy deployment.
+# local chain (chainId 137) for rehearsal, and the log must not make that look
+# like a real mainnet deployment.
 CHAIN_ID=$("$CAST" chain-id --rpc-url "$RPC")
 echo "PASS: item $ITEM_ID stored and revealed on chain $CHAIN_ID via $RPC, answer index $ANSWER"

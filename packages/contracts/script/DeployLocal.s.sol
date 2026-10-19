@@ -8,12 +8,14 @@ import {console2} from "forge-std/console2.sol";
 import {ImpactTreasury} from "../src/ImpactTreasury.sol";
 import {TeamVesting} from "../src/TeamVesting.sol";
 
-/// @dev Local testing only (Anvil chainId 31337)
+/// @dev Local dry-run only. Anvil must be started with `--chain-id 137` so the
+///      mainnet-bound contracts accept the deployment (same guard as
+///      script/Deploy.s.sol, kept as a separate local entry point).
 contract DeployLocal is Script {
-    uint256 public constant LOCAL_CHAIN_ID = 31337;
+    uint256 public constant MAINNET_CHAIN_ID = 137;
 
     function run() external {
-        require(block.chainid == LOCAL_CHAIN_ID, "Local only");
+        require(block.chainid == MAINNET_CHAIN_ID, "Mainnet only");
         uint256 key = vm.envUint("PRIVATE_KEY");
         address owner = vm.addr(key);
         address team = vm.envAddress("TEAM_ADDRESS");

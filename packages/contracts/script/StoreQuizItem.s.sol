@@ -7,7 +7,7 @@ import {QuizQuestionSet} from "../src/QuizQuestionSet.sol";
 
 /// @dev Stores ONE item into a QuizQuestionSet that is ALREADY deployed and
 ///      published, then proves the commitment it wrote matches the preimage.
-///      Polygon Amoy testnet (chainId 80002) only.
+///      Polygon PoS mainnet (chainId 137) only.
 ///
 ///      Why this exists next to DeployQuizQuestionSet: that script always
 ///      creates a NEW registry, so re-running it to store the item would pay
@@ -31,10 +31,10 @@ import {QuizQuestionSet} from "../src/QuizQuestionSet.sol";
 ///        QUIZ_SET_ID        default 1.
 ///        QUIZ_SET_FILE      default `data/quiz-set-1.json` (public text only).
 contract StoreQuizItem is Script {
-    uint256 public constant AMOY_CHAIN_ID = 80002;
+    uint256 public constant MAINNET_CHAIN_ID = 137;
 
     function run() external {
-        require(block.chainid == AMOY_CHAIN_ID, "Amoy only");
+        require(block.chainid == MAINNET_CHAIN_ID, "Mainnet only");
 
         uint256 key = vm.envUint("PRIVATE_KEY");
         address registryAddress = vm.envAddress("QUIZ_REGISTRY");

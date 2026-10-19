@@ -5,10 +5,10 @@ import {Test} from "forge-std/Test.sol";
 import {QuizQuestionSet} from "../src/QuizQuestionSet.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 
-/// @dev Tests for the Amoy-only QuizQuestionSet. Everything runs with
-///      `vm.chainId(80002)` because the contract refuses any other chain.
+/// @dev Tests for the mainnet-only QuizQuestionSet. Everything runs with
+///      `vm.chainId(137)` because the contract refuses any other chain.
 contract QuizQuestionSetTest is Test {
-    uint256 internal constant AMOY = 80002;
+    uint256 internal constant MAINNET = 137;
 
     address internal owner = address(0xA11CE);
     address internal stranger = address(0xB0B);
@@ -31,7 +31,7 @@ contract QuizQuestionSetTest is Test {
     bytes32 internal constant SALT = keccak256("local-test-salt-not-a-secret");
 
     function setUp() public {
-        vm.chainId(AMOY);
+        vm.chainId(MAINNET);
         vm.prank(owner);
         set = new QuizQuestionSet(owner);
     }
@@ -108,13 +108,13 @@ contract QuizQuestionSetTest is Test {
     /*                          constructor / guard                       */
     /* ------------------------------------------------------------------ */
 
-    function testConstructorBindsAmoy() public view {
-        assertEq(set.chainIdBound(), AMOY);
-        assertEq(set.AMOY_CHAIN_ID(), AMOY);
+    function testConstructorBindsMainnet() public view {
+        assertEq(set.chainIdBound(), MAINNET);
+        assertEq(set.MAINNET_CHAIN_ID(), MAINNET);
         assertEq(set.owner(), owner);
     }
 
-    function testConstructorRejectsNonAmoy() public {
+    function testConstructorRejectsNonMainnet() public {
         vm.chainId(1);
         vm.expectRevert(abi.encodeWithSelector(QuizQuestionSet.ChainMismatch.selector, uint256(1)));
         new QuizQuestionSet(owner);
@@ -122,9 +122,9 @@ contract QuizQuestionSetTest is Test {
 
     function testWriteGuardRejectsOtherChainId() public {
         _publish();
-        vm.chainId(137);
+        vm.chainId(1);
         vm.prank(owner);
-        vm.expectRevert(abi.encodeWithSelector(QuizQuestionSet.ChainMismatch.selector, uint256(137)));
+        vm.expectRevert(abi.encodeWithSelector(QuizQuestionSet.ChainMismatch.selector, uint256(1)));
         set.storeItem(1, _realItem(_commit(1, ITEM_ID, ANSWER_INDEX, SALT)));
     }
 
@@ -135,7 +135,7 @@ contract QuizQuestionSetTest is Test {
     function testPublishSetStoresRootAndCount() public {
         // the publish itself emits SetPublished for set 1
         vm.expectEmit(true, true, false, true, address(set));
-        emit QuizQuestionSet.SetPublished(1, BANK_ROOT, "world-v2", 10_000, AMOY);
+        emit QuizQuestionSet.SetPublished(1, BANK_ROOT, "world-v2", 10_000, MAINNET);
         _publish();
 
         // a second set is a separate record and does not disturb the first
@@ -401,6 +401,16 @@ contract QuizQuestionSetTest is Test {
     /* ------------------------------------------------------------------ */
     /*                        operator safety valves                      */
     /* ------------------------------------------------------------------ */
+
+    function testPauseGuardsRejectForeignChain() public {
+        vm.chainId(1);
+        vm.startPrank(owner);
+        vm.expectRevert(abi.encodeWithSelector(QuizQuestionSet.ChainMismatch.selector, uint256(1)));
+        set.pause();
+        vm.expectRevert(abi.encodeWithSelector(QuizQuestionSet.ChainMismatch.selector, uint256(1)));
+        set.unpause();
+        vm.stopPrank();
+    }
 
     function testPauseBlocksWritesAndUnpauseRestores() public {
         _publish();

@@ -6,12 +6,12 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 
 /// @title MilestoneAnchor — on-chain notary for quiz-chain milestone hashes.
-/// @dev  Polygon Amoy testnet (chainId 80002) ONLY; the deploy script refuses
+/// @dev  Polygon PoS mainnet (chainId 137) ONLY; the deploy script refuses
 ///       every other chain. One record per milestone height, written by the
 ///       quiz-chain node (the owner key) every 1,000 mined blocks.
 contract MilestoneAnchor is Ownable2Step, Pausable {
-    /// @notice Polygon Amoy testnet chain ID (80002) - this contract is testnet-only
-uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
+    /// @notice Polygon PoS mainnet chain ID (137).
+    uint256 public constant POLYGON_MAINNET_CHAIN_ID = 137;
 
     struct Milestone {
         bytes32 milestoneHash;
@@ -27,7 +27,7 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
     /// @dev True once a height has been anchored (idempotence guard).
     mapping(uint256 => bool) public anchored;
 
-    /// @notice Chain id this anchor is bound to (immutably Amoy).
+    /// @notice Chain id this anchor is bound to (immutably Polygon mainnet).
     uint256 public immutable chainIdBound;
 
     error ChainMismatch();
@@ -49,7 +49,7 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
 
     constructor(address initialOwner) Ownable(initialOwner) {
         chainIdBound = block.chainid;
-        if (block.chainid != POLYGON_AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch();
     }
 
     /// @notice Anchors one quiz-chain milestone (owner = the node's wallet).
@@ -67,7 +67,7 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
         uint256 spanBlocks,
         uint256 totalCumulativeWork
     ) external onlyOwner whenNotPaused {
-        if (block.chainid != POLYGON_AMOY_CHAIN_ID) revert ChainMismatch();
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch();
         if (blockHeight == 0 || blockHeight % 1_000 != 0) revert InvalidHeight();
         if (milestoneHash == bytes32(0)) revert InvalidMilestoneHash();
         if (spanBlocks != blockHeight) revert MilestoneMismatch();

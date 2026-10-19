@@ -6,7 +6,7 @@ import {console2} from "forge-std/console2.sol";
 import {QuizQuestionSet} from "../src/QuizQuestionSet.sol";
 
 /// @dev Reveals an answer for an item that was already stored, by supplying the
-///      preimage of its commitment. Polygon Amoy testnet (chainId 80002) only.
+///      preimage of its commitment. Polygon PoS mainnet (chainId 137) only.
 ///
 ///      Env — required:
 ///        PRIVATE_KEY        the owner key used at deploy time.
@@ -21,10 +21,10 @@ import {QuizQuestionSet} from "../src/QuizQuestionSet.sol";
 ///      salt)) and reverts with AnswerMismatch unless it equals the stored
 ///      commitment, so a reveal can never contradict the earlier commitment.
 contract RevealQuizAnswer is Script {
-    uint256 public constant AMOY_CHAIN_ID = 80002;
+    uint256 public constant MAINNET_CHAIN_ID = 137;
 
     function run() external {
-        require(block.chainid == AMOY_CHAIN_ID, "Amoy only");
+        require(block.chainid == MAINNET_CHAIN_ID, "Mainnet only");
 
         uint256 key = vm.envUint("PRIVATE_KEY");
         address registryAddress = vm.envAddress("QUIZ_REGISTRY");

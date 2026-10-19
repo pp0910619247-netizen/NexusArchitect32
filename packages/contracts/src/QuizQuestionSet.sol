@@ -6,7 +6,7 @@ import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-/// @title QuizQuestionSet — one quiz set published on Polygon Amoy (testnet only).
+/// @title QuizQuestionSet — one quiz set published on Polygon PoS mainnet.
 /// @dev  Design intent, in one paragraph: the *bank* never goes on chain (the
 ///       world-v2 bank is 53 MB). What goes on chain is (a) a 32-byte root of
 ///       the bank manifest, (b) the full bilingual text of a small number of
@@ -20,12 +20,11 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 ///       different splits of the same bytes). `salt` must be 32 bytes of real
 ///       randomness and must never be committed to Git: it is the only thing
 ///       standing between a 2-bit answer space and a brute-force read.
-/// @dev  Amoy-only by construction: the constructor and every write revert if
-///       `block.chainid != 80002`. There is no mainnet path in this contract.
+/// @dev  Mainnet-only by construction: the constructor and every write revert
+///       if `block.chainid != 137`. There is no testnet path in this contract.
 contract QuizQuestionSet is Ownable2Step, Pausable, ReentrancyGuard {
-    /// @notice Polygon Amoy testnet chain id. Nothing else is accepted.
-    /// @notice Polygon Amoy testnet chain ID (80002) - this contract is testnet-only
-uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
+    /// @notice Polygon PoS mainnet chain ID (137). Nothing else is accepted.
+    uint256 public constant POLYGON_MAINNET_CHAIN_ID = 137;
 
     /// @notice Fixed choice count per item (the bank is 4-option multiple choice).
     uint256 public constant OPTION_COUNT = 4;
@@ -41,15 +40,15 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
     uint256 public constant MAX_SCHEMA_BYTES = 24;
 
     /// @notice Hard cap on items per set, so publishing can never become an
-    ///         unbounded (unpayable) operation on a public testnet.
+    ///         unbounded (unpayable) operation on a public network.
     uint256 public constant MAX_SET_ITEMS = 64;
 
-    /// @notice Chain id this deployment is bound to (immutably Amoy).
+    /// @notice Chain id this deployment is bound to (immutably Polygon mainnet).
     uint256 public immutable chainIdBound;
 
     /// @notice Returns the chain id this contract is bound to.
-    function AMOY_CHAIN_ID() external pure returns (uint256) {
-        return POLYGON_AMOY_CHAIN_ID;
+    function MAINNET_CHAIN_ID() external pure returns (uint256) {
+        return POLYGON_MAINNET_CHAIN_ID;
     }
 
     struct QuestionSet {
@@ -91,8 +90,8 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
     /// @dev setId => keccak256(itemId) => item record.
     mapping(uint256 => mapping(bytes32 => Item)) private _items;
 
-    /// @dev Set ids are namespaced to the Amoy chain id, so the same bank can be
-    ///      published per-environment without id collisions.
+    /// @dev Set ids are namespaced inside each deployment, so the same bank can
+    ///      be published more than once without id collisions.
     mapping(uint256 => bool) private _knownSets;
 
     event SetPublished(
@@ -122,15 +121,16 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
     error InvalidSalt();
     error AnswerMismatch();
 
-    /// @param initialOwner Node/operator wallet. Use a throwaway testnet key,
-    ///        never a key that holds real funds (see packages/contracts/README.md).
+    /// @param initialOwner Node/operator wallet. Use a dedicated mainnet key
+    ///        (hardware wallet / multisig), never a key that has been exposed
+    ///        (see packages/contracts/README.md).
     constructor(address initialOwner) Ownable(initialOwner) {
         chainIdBound = block.chainid;
-        if (block.chainid != POLYGON_AMOY_CHAIN_ID) revert ChainMismatch(block.chainid);
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch(block.chainid);
     }
 
-    modifier onlyAmoy() {
-        if (block.chainid != POLYGON_AMOY_CHAIN_ID) revert ChainMismatch(block.chainid);
+    modifier onlyMainnet() {
+        if (block.chainid != POLYGON_MAINNET_CHAIN_ID) revert ChainMismatch(block.chainid);
         _;
     }
 
@@ -143,7 +143,7 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
     function publishSet(uint256 setId, bytes32 bankRoot, string calldata schema, uint32 questionCount)
         external
         onlyOwner
-        onlyAmoy
+        onlyMainnet
         whenNotPaused
     {
         if (setId == 0) revert InvalidSetId();
@@ -167,7 +167,7 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
 
     /// @notice Stores one item's full bilingual text plus its answer commitment.
     /// @dev    The answer index is NOT accepted here — only `answerCommit`.
-    function storeItem(uint256 setId, ItemInput calldata input) external onlyOwner onlyAmoy whenNotPaused {
+    function storeItem(uint256 setId, ItemInput calldata input) external onlyOwner onlyMainnet whenNotPaused {
         QuestionSet storage set = _sets[setId];
         if (!set.published) revert UnknownSet();
         if (set.itemCount >= MAX_SET_ITEMS) revert TooManyItems();
@@ -218,7 +218,7 @@ uint256 public constant POLYGON_AMOY_CHAIN_ID = 80002;
         external
         nonReentrant
         onlyOwner
-        onlyAmoy
+        onlyMainnet
         whenNotPaused
     {
         if (!_knownSets[setId]) revert UnknownSet();

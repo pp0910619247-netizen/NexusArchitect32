@@ -11,6 +11,7 @@ remappings = [
 ]
 fs_permissions = [{ access = "read", path = "./data" }]
 no_match_coverage = "script/.*|test/.*"
+fuzz = { runs = 256 }
 
 [profile.coverage]
 via_ir = true

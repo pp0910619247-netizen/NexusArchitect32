@@ -6,11 +6,12 @@ import {console2} from "forge-std/console2.sol";
 import {QuizQuestionSet} from "../src/QuizQuestionSet.sol";
 
 /// @dev Publishes ONE quiz set (bank root + 1 full bilingual item) on Polygon
-///      Amoy testnet (chainId 80002) only.
+///      PoS mainnet (chainId 137) only.
 ///
 ///      Env — required:
 ///        PRIVATE_KEY        deployer key, becomes the contract owner. Use a
-///                           throwaway testnet key; never a key holding funds.
+///                           dedicated post-rotation mainnet key (hardware
+///                           wallet / multisig); never a previously exposed key.
 ///        QUIZ_ANSWER_INDEX  correct choice of the item (0..3).
 ///        QUIZ_ANSWER_SALT   32-byte random salt (hex or uint). KEEP IT SECRET:
 ///                           with only 4 options, the commitment is worthless
@@ -22,10 +23,10 @@ import {QuizQuestionSet} from "../src/QuizQuestionSet.sol";
 ///      The answer index and the salt are read from the environment and are
 ///      NEVER written to a tracked file (packages/contracts/README.md).
 contract DeployQuizQuestionSet is Script {
-    uint256 public constant AMOY_CHAIN_ID = 80002;
+    uint256 public constant MAINNET_CHAIN_ID = 137;
 
     function run() external {
-        require(block.chainid == AMOY_CHAIN_ID, "Amoy only");
+        require(block.chainid == MAINNET_CHAIN_ID, "Mainnet only");
 
         uint256 key = vm.envUint("PRIVATE_KEY");
         address owner = vm.envOr("QUIZ_OWNER", vm.addr(key));
@@ -62,7 +63,7 @@ contract DeployQuizQuestionSet is Script {
         console2.logBytes32(item.answerCommit);
         console2.log("answer index + salt stay off chain until reveal; run");
         console2.log(
-            "  QUIZ_REGISTRY=<address> forge script script/RevealQuizAnswer.s.sol --rpc-url $POLYGON_AMOY_RPC_URL --broadcast"
+            "  QUIZ_REGISTRY=<address> forge script script/RevealQuizAnswer.s.sol --rpc-url $POLYGON_RPC_URL --broadcast"
         );
     }
 

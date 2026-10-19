@@ -63,7 +63,7 @@ contract ContractsTest is Test {
     ImpactTreasury treasury;
 
     function setUp() public {
-        vm.chainId(80_002);
+        vm.chainId(137);
         token = new NexToken(owner);
         treasury = new ImpactTreasury(owner, address(token));
         mining = new NexusMining(owner, address(token), address(treasury));
@@ -215,7 +215,7 @@ contract ContractsTest is Test {
         assertEq(token.balanceOf(bob), 1 ether);
     }
 
-    function testContractsRefuseNonAmoyDeployment() public {
+    function testContractsRefuseNonMainnetDeployment() public {
         vm.chainId(1);
         vm.expectRevert(NexToken.ChainMismatch.selector);
         new NexToken(owner);
@@ -225,7 +225,29 @@ contract ContractsTest is Test {
         new ImpactTreasury(owner, address(token));
         vm.expectRevert(TeamVesting.ChainMismatch.selector);
         new TeamVesting(owner, address(token), bob, block.timestamp);
-        vm.chainId(80_002);
+        vm.chainId(137);
+    }
+
+    /// @dev The WIP pause-path guard must stay in place: an operator signing on a
+    ///      forked/foreign chain must not be able to flip the kill switch.
+    function testPauseGuardsRejectForeignChain() public {
+        TeamVesting vesting;
+        vm.chainId(1);
+        vm.startPrank(owner);
+        vm.expectRevert(NexToken.ChainMismatch.selector);
+        token.pause();
+        vm.expectRevert(NexusMining.ChainMismatch.selector);
+        mining.pause();
+        vm.expectRevert(ImpactTreasury.ChainMismatch.selector);
+        treasury.pause();
+        vm.stopPrank();
+        // The constructor already refuses chain 1, so deploy on 137 first.
+        vm.chainId(137);
+        vesting = new TeamVesting(owner, address(token), bob, block.timestamp);
+        vm.chainId(1);
+        vm.prank(owner);
+        vm.expectRevert(TeamVesting.ChainMismatch.selector);
+        vesting.pause();
     }
 
     function testZeroAddressConstructorsRevert() public {
