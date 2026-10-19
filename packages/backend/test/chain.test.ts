@@ -21,7 +21,7 @@ describe('node milestone-anchor plumbing', () => {
     const fake: MilestoneAnchorClient = {
       anchorAddress: '0x1111111111111111111111111111111111111111',
       walletAddress: '0x2222222222222222222222222222222222222222',
-      chainId: 80_002,
+      chainId: 137,
       async anchorMilestone(input): Promise<AnchorResult> {
         anchored.push({ height: input.blockHeight, hash: input.milestoneHash });
         anchoredSet.add(input.blockHeight);

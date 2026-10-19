@@ -1,6 +1,6 @@
 # @nexus/backend
 
-Stateless Node.js 20 / Fastify / TypeScript backend for Nexus Architect **TESTNET ONLY**. It includes the Random Hourly Block Scheduler, the YAML Problem Bank API, and the **Quiz Chain engine** (`src/chain/`) — a SHA-256 knowledge-mining blockchain.
+Stateless Node.js 20 / Fastify / TypeScript backend for Nexus Architect — **mainnet-first: Polygon PoS chainId 137**. It includes the Random Hourly Block Scheduler, the YAML Problem Bank API, and the **Quiz Chain engine** (`src/chain/`) — a SHA-256 knowledge-mining blockchain. Local dry-runs use `anvil --chain-id 137`; no Amoy/testnet default remains.
 
 ## Quiz Chain (ขุดความรู้)
 
@@ -18,7 +18,7 @@ Stateless Node.js 20 / Fastify / TypeScript backend for Nexus Architect **TESTNE
 | ซ่อนเฉลยไม่ให้เดาได้ | `contentHash` ที่เผยแพร่ครอบเฉพาะโจทย์/ตัวเลือก (ไม่มี answerIndex — brute-force 4 ค่าไม่ได้); ส่วน `answerCommitment = sha256({slot, answerIndex, alternatives, v})` ผูก slot ภายในของคลัง ทำให้ตรวจเฉลยจริงได้โดยไม่รู้เฉลย — โหนด/peer ตรวจซ้ำทุกบล็อก (fail-closed) |
 | หลังบ้านเปลี่ยน/เพิ่มคำตอบ | `AdminConsole` (scrypt + session token) → action ถูกฝังลงบล็อกถัดไป พร้อม audit hash |
 | เชนอยู่รอดรีสตาร์ต | ทุกบล็อกที่ seal ถูก append ลง `CHAIN_DATA_DIR/blocks.jsonl` (write+fsync ต่อบล็อก, กันเสียกลางทาง), บูตใหม่ = โหลด + `verifyChain` ก่อนขุดต่อ (fail-closed) — เชนคือ state เดียว |
-| ส่งแฮชไมล์สโตนขึ้น Amoy | ทุกบล็อกไมล์สโตน (÷1,000) ถูก enqueue ไป `recordMilestone(...)` บน contract `MilestoneAnchor` (Polygon Amoy 80002) ด้วย viem — ทำงานเบื้องหลัง ไม่หยุดการขุด, retry + idempotent (`AlreadyAnchored`), ปิดได้โดยไม่ตั้ง env |
+| ส่งแฮชไมล์สโตนขึ้น Polygon mainnet | ทุกบล็อกไมล์สโตน (÷1,000) ถูก enqueue ไป `recordMilestone(...)` บน contract `MilestoneAnchor` (Polygon PoS chainId 137) ด้วย viem — ทำงานเบื้องหลัง ไม่หยุดการขุด, retry + idempotent (`AlreadyAnchored`), ปิดได้โดยไม่ตั้ง env |
 | หลายโหนดซิงก์กัน (P2P) | `PEER_URLS` = รายการโหนดเพื่อน — โหนดดึงเชนเพื่อนมาตรวจด้วยกฎ verifyChain ทั้งหมด (ความสูง/parent/แฮชตัวเอง/PoW ตามระดับ/ไมล์สโตน + ความถูกต้องของโจทย์และ answerCommitment กับคลัง deterministic) แล้วรับเฉพาะเชนที่ work สะสมมากกว่า (fork choice = เชนหนักสุดที่ valid), reorg = เขียนดิสก์แบบ atomic (temp+rename) แล้วเปิดบล็อกใหม่จาก tip ใหม่ |
 
 ### รันโหนด
@@ -36,28 +36,46 @@ Endpoints หลัก: `GET /api/status`, `GET /api/blocks`, `GET /api/question
 commitment ของคำตอบ. โหนดรับ**คำตอบแรกของ miner ต่อบล็อกเท่านั้น**: ส่งซ้ำ choice เดิมได้ผลเดิม (idempotent),
 เปลี่ยน choice ภายหลังได้ 409 `ALREADY_ANSWERED` — ปิดทางยิงครบทั้ง 4 ตัวเลือกเพื่อหาคำตอบก่อนเปิดผนึก.
 
-ตั้งค่าผ่าน env: `ADMIN_USERNAME` + `ADMIN_PASSWORD` (บังคับทั้งคู่ — โหนดไม่สตาร์ทถ้าไม่ตั้ง),
+ตั้งค่าผ่าน env: `ADMIN_USERNAME` + `ADMIN_PASSWORD` (บังคับทั้งคู่ — โหนดและ `server.ts` ไม่สตาร์ทถ้าไม่ตั้ง),
 `POW_BITS` (ค่าเริ่มต้น 12 — ลดได้สำหรับ dev), `BLOCK_INTERVAL_MS`, `BLOCK_JITTER_MS`, `CHAIN_DATA_DIR`.
 
-### เชื่อม Amoy testnet (anchor ไมล์สโตน)
+**Rate limit (P1-1)** — ทุก route สำคัญมี token bucket แยก bucket ต่อ key และติดตั้งก่อน route จะถูกลงทะเบียน
+(route อื่นไม่ drain bucket ของกันและกัน):
 
-ทุกครั้งที่บล็อกไมล์สโตน (1,000, 2,000, …) ถูก append ลงดิสก์ โหนดจะส่ง `recordMilestone(blockHeight, milestoneHash, spanFromBlockHash, spanToBlockHash, spanBlocks, totalCumulativeWork)` ไปยัง contract `MilestoneAnchor` บน Polygon Amoy ในแบ็กกราวด์:
+| Route | Burst | Refill | Key |
+| --- | --- | --- | --- |
+| `POST /api/answer` | 10 | 1 / 60 s | miner + IP |
+| `GET /api/blocks` | 50 | 10 / s | IP |
+| `GET /api/blocks/:height` | 100 | 20 / s | height + IP |
+| `GET /api/status` | 30 | 5 / s | IP |
+| `POST /api/admin/login` | 5 | 1 / 300 s | IP |
+
+เกิน limit = `429 { error: "RATE_LIMIT_EXCEEDED" }` พร้อม `Retry-After` และ `X-RateLimit-Limit` /
+`X-RateLimit-Remaining` / `X-RateLimit-Reset` (epoch seconds). `server.ts` และ `chain/node.ts` ใช้ registry เดียวกัน;
+`ADMIN_PASSWORD` ถูกเทียบด้วย `crypto.timingSafeEqual` (มี length guard) และ session token อายุ 12 ชั่วโมง.
+
+### เชื่อม Polygon mainnet (anchor ไมล์สโตน)
+
+ทุกครั้งที่บล็อกไมล์สโตน (1,000, 2,000, …) ถูก append ลงดิสก์ โหนดจะส่ง `recordMilestone(blockHeight, milestoneHash, spanFromBlockHash, spanToBlockHash, spanBlocks, totalCumulativeWork)` ไปยัง contract `MilestoneAnchor` บน **Polygon PoS mainnet (chainId 137)** ในแบ็กกราวด์:
 
 - **ไม่บล็อกการขุด** — คิวถูก drain คนละเธรด, tx ล้ม = retry สูงสุด 3 ครั้ง, หมดครั้ง = เลื่อนไปรอบถัดไป (ปิดโหนดจะรอ drain ก่อนออก)
 - **idempotent** — ก่อนส่งจะอ่าน `isAnchored(height)` ก่อน ส่งซ้ำหลังรีสตาร์ตได้อย่างปลอดภัย
-- **TESTNET ONLY** — chain ถูก fix เป็น Amoy (80002), RPC mainnet จะถูกปฏิเสธ (`ANCHOR_MAINNET_RPC_FORBIDDEN`), key อยู่ในหน่วยความจำเท่านั้น ไม่ลง log/ดิสก์
+- **MAINNET ONLY** — chain ถูก fix เป็น 137; ทุก send/read อ่าน chain id จาก RPC จริงและปฏิเสธถ้าไม่ใช่ 137 (`ANCHOR_CHAIN_ID_MISMATCH`), URL ที่มี `amoy` ถูกปฏิเสธก่อนต่อ (`ANCHOR_TESTNET_RPC_FORBIDDEN`), key อยู่ในหน่วยความจำเท่านั้น ไม่ลง log/ดิสก์
+- **dry-run** — `anvil --chain-id 137` ผ่าน guard เดียวกัน; ตั้ง `POLYGON_RPC_URL=http://127.0.0.1:8545` แล้ว deploy contract บน anvil เพื่อซ้อมได้โดยไม่ broadcast mainnet
 
 ตั้งค่า (ดู `.env.example`):
 
 ```bash
-POLYGON_AMOY_RPC_URL=https://rpc-amoy.polygon.technology
+POLYGON_RPC_URL=https://polygon-rpc.com   # override ได้ (ต้องตอบ chainId 137)
 ANCHOR_CONTRACT_ADDRESS=0x…        # deploy ด้วย script ใน packages/contracts (DeployMilestoneAnchor)
-ANCHOR_PRIVATE_KEY=0x…             # wallet ที่เป็น owner ของ contract และมี Amoy POL สำหรับ gas
+ANCHOR_PRIVATE_KEY=0x…             # wallet ที่เป็น owner ของ contract และมี POL บน Polygon mainnet สำหรับ gas
+POLYGONSCAN_API_KEY=               # ใช้เฉพาะตอน verify source (O3) — ไม่ใส่ค่าจริงในไฟล์ที่ commit
+SNAPSHOT_SIGNING_KEY=              # Ed25519 seed สำหรับ signed snapshot — hex 64 ตัวอักษร, เก็บนอก repo
 ```
 
-ไม่ตั้งสองตัวหลัง = anchor ปิด (โหนดขุดต่อได้ปกติ) • ตั้งครึ่ง ๆ / key เพี้ยน = บูตไม่ผ่าน (fail-closed)
+ไม่ตั้ง `ANCHOR_CONTRACT_ADDRESS` + `ANCHOR_PRIVATE_KEY` = anchor ปิด (โหนดขุดต่อได้ปกติ) • ตั้งครึ่ง ๆ / key เพี้ยน = บูตไม่ผ่าน (fail-closed)
 
-ทดสอบ: unit tests (`pnpm --filter @nexus/backend test`) ครอบคลุมคิว/retry/idempotence/กรอง mainnet ด้วย fake client — ส่วนการยิงจริงบน Amoy ให้ deploy contract ก่อนแล้วรันโหนดจนถึงบล็อก 1,000 (หรือใช้ `POST /api/admin/mine` ถ้าตั้ง POW_BITS ต่ำและขุดเร็ว) แล้วดู log `[anchor] ✅ milestone #1000 anchored — tx 0x…`
+ทดสอบ: unit tests (`pnpm --filter @nexus/backend test`) ครอบคลุมคิว/retry/idempotence/การปฏิเสธ RPC testnet และ chain id ผิด ด้วย fake client — ส่วนการยิงจริงให้ deploy contract ก่อนแล้วรันโหนดจนถึงบล็อก 1,000 (หรือใช้ `POST /api/admin/mine` ถ้าตั้ง POW_BITS ต่ำและขุดเร็ว) แล้วดู log `[anchor] ✅ milestone #1000 anchored — tx 0x…` • smoke จริง: `pnpm --filter @nexus/backend anchor:smoke` (อ่าน `.env`, ต้องมี gas)
 
 ### P2P peer sync (fork choice ด้วย verifyChain)
 

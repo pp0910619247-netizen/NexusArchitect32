@@ -50,7 +50,12 @@ export type {
   QuizSchedulerHooks,
   QuizSchedulerOptions,
 } from './scheduler.js';
-export { AMOY_CHAIN_ID, createMilestoneAnchor, MILESTONE_ANCHOR_ABI } from './anchor.js';
+export {
+  createMilestoneAnchor,
+  DEFAULT_POLYGON_RPC_URL,
+  MAINNET_CHAIN_ID,
+  MILESTONE_ANCHOR_ABI,
+} from './anchor.js';
 export type {
   AnchorClients,
   AnchorResult,
@@ -63,8 +68,15 @@ export { PeerSyncEngine, totalWorkOf, validateCandidateBlocks } from './peer-syn
 export type { PeerSyncDecision, PeerSyncOptions } from './peer-sync.js';
 export { AdminConsole } from './admin.js';
 export type { AdminConfig, AdminSession } from './admin.js';
-export { buildChainApi, formatQuestionTh } from './server.js';
+export { buildChainApi, buildChainApiPlugin, formatQuestionTh } from './server.js';
 export type { ChainApiOptions } from './server.js';
+export {
+  createDefaultRateLimiterRegistry,
+  DEFAULT_RATE_LIMITS,
+  RateLimiterRegistry,
+  TokenBucketRateLimiter,
+} from './rate-limiter.js';
+export type { RateLimitConfig } from './rate-limiter.js';
 export { startChainNode } from './node.js';
 export type { ChainNodeOptions } from './node.js';
 export type {

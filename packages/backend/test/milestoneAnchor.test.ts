@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createPublicClient, http } from 'viem';
-import { createMilestoneAnchor, AMOY_CHAIN_ID } from '../src/chain/anchor.js';
+import { createMilestoneAnchor, MAINNET_CHAIN_ID } from '../src/chain/anchor.js';
 import { MilestoneAnchorCoordinator } from '../src/chain/milestone-anchor.js';
 import type { AnchorResult, MilestoneAnchorClient } from '../src/chain/anchor.js';
 import type { MilestoneHash } from '../src/chain/types.js';
@@ -37,7 +37,7 @@ function fakeAnchor(overrides: Partial<MilestoneAnchorClient> = {}): MilestoneAn
     },
     anchorAddress: '0x1111111111111111111111111111111111111111',
     walletAddress: '0x2222222222222222222222222222222222222222',
-    chainId: AMOY_CHAIN_ID,
+    chainId: MAINNET_CHAIN_ID,
     async anchorMilestone(input) {
       if (failures > 0) {
         failures -= 1;
@@ -80,20 +80,55 @@ describe('createMilestoneAnchor (env validation)', () => {
     })).toThrow('ANCHOR_BAD_PRIVATE_KEY');
   });
 
-  it('refuses mainnet RPC endpoints (testnet-only rule)', () => {
-    expect(() => createMilestoneAnchor({
-      contractAddress: '0x1111111111111111111111111111111111111111',
-      privateKey: `0x${'11'.repeat(32)}`,
-      rpcUrl: 'https://polygon-mainnet.infura.io/v3/x',
-    })).toThrow('ANCHOR_MAINNET_RPC_FORBIDDEN');
+  it('refuses Amoy/testnet RPC endpoints (mainnet-only rule)', () => {
+    for (const rpcUrl of [
+      'https://rpc-amoy.polygon.technology',
+      'https://polygon-amoy.infura.io/v3/x',
+      'https://amoy.example.org/rpc',
+    ]) {
+      expect(() => createMilestoneAnchor({
+        contractAddress: '0x1111111111111111111111111111111111111111',
+        privateKey: `0x${'11'.repeat(32)}`,
+        rpcUrl,
+      }), rpcUrl).toThrow('ANCHOR_TESTNET_RPC_FORBIDDEN');
+    }
   });
 
-  it('builds clients on Polygon Amoy by default', () => {
+  it('reads POLYGON_RPC_URL from the environment and rejects an Amoy value', () => {
+    vi.stubEnv('POLYGON_RPC_URL', 'https://rpc-amoy.polygon.technology');
+    try {
+      expect(() => createMilestoneAnchor({
+        contractAddress: '0x1111111111111111111111111111111111111111',
+        privateKey: `0x${'11'.repeat(32)}`,
+      })).toThrow('ANCHOR_TESTNET_RPC_FORBIDDEN');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('builds clients on Polygon mainnet by default', () => {
     const client = createMilestoneAnchor({
       contractAddress: '0x1111111111111111111111111111111111111111',
       privateKey: `0x${'11'.repeat(32)}`,
     });
-    expect(client.chainId).toBe(80_002);
+    expect(client.chainId).toBe(MAINNET_CHAIN_ID);
+    expect(client.chainId).toBe(137);
+  });
+
+  it('accepts an explicit chain override with id 137 (unit-test seam)', () => {
+    const fakeMainnet = {
+      id: MAINNET_CHAIN_ID,
+      name: 'fake-mainnet',
+      nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+      rpcUrls: { default: { http: ['http://127.0.0.1:1'] } },
+    } as const;
+    const client = createMilestoneAnchor({
+      contractAddress: '0x1111111111111111111111111111111111111111',
+      privateKey: `0x${'11'.repeat(32)}`,
+      rpcUrl: 'http://127.0.0.1:1',
+      chain: fakeMainnet,
+    });
+    expect(client.chainId).toBe(MAINNET_CHAIN_ID);
   });
 });
 
@@ -188,7 +223,7 @@ describe('anchor input validation', () => {
       clients: {
         publicClient: createPublicClient({ transport: http('http://127.0.0.1:1') }),
         walletClient: {
-          chain: { id: 80_002, name: 't', nativeCurrency: { name: 'x', symbol: 'x', decimals: 18 }, rpcUrls: { default: { http: ['http://127.0.0.1:1'] } } },
+          chain: { id: MAINNET_CHAIN_ID, name: 't', nativeCurrency: { name: 'x', symbol: 'x', decimals: 18 }, rpcUrls: { default: { http: ['http://127.0.0.1:1'] } } },
         } as never,
         account: { address: '0x1111111111111111111111111111111111111111' } as never,
       },
@@ -200,29 +235,61 @@ describe('anchor input validation', () => {
 });
 
 describe('RPC chain-id guard (B4)', () => {
-  it('refuses to send or read when the RPC reports a non-Amoy chain', async () => {
+  it('refuses to send or read when the RPC reports a non-mainnet chain', async () => {
     const client = createMilestoneAnchor({
       contractAddress: '0x1111111111111111111111111111111111111111',
       privateKey: `0x${'11'.repeat(32)}`,
       clients: {
-        publicClient: { getChainId: async () => 137 } as never,
+        publicClient: { getChainId: async () => 80_002 } as never,
         walletClient: {
-          chain: { id: 80_002, name: 't', nativeCurrency: { name: 'x', symbol: 'x', decimals: 18 }, rpcUrls: { default: { http: ['http://127.0.0.1:1'] } } },
+          chain: { id: MAINNET_CHAIN_ID, name: 't', nativeCurrency: { name: 'x', symbol: 'x', decimals: 18 }, rpcUrls: { default: { http: ['http://127.0.0.1:1'] } } },
         } as never,
         account: { address: '0x1111111111111111111111111111111111111111' } as never,
       },
     });
-    await expect(client.anchorMilestone(milestone())).rejects.toThrow('ANCHOR_CHAIN_ID_MISMATCH:137');
-    await expect(client.isAnchored(1_000)).rejects.toThrow('ANCHOR_CHAIN_ID_MISMATCH:137');
+    await expect(client.anchorMilestone(milestone())).rejects.toThrow('ANCHOR_CHAIN_ID_MISMATCH:80002');
+    await expect(client.isAnchored(1_000)).rejects.toThrow('ANCHOR_CHAIN_ID_MISMATCH:80002');
   });
 
-  it('rejects a non-Amoy chain descriptor before building clients', () => {
+  it('accepts an RPC that reports chainId 137 (anvil --chain-id 137 dry-run)', async () => {
+    let sent = false;
+    const client = createMilestoneAnchor({
+      contractAddress: '0x1111111111111111111111111111111111111111',
+      privateKey: `0x${'11'.repeat(32)}`,
+      clients: {
+        publicClient: {
+          getChainId: async () => MAINNET_CHAIN_ID,
+          readContract: async () => false,
+          waitForTransactionReceipt: async () => ({
+            status: 'success',
+            blockNumber: 1n,
+            gasUsed: 21_000n,
+            effectiveGasPrice: 30n,
+          }),
+        } as never,
+        walletClient: {
+          chain: { id: MAINNET_CHAIN_ID, name: 't', nativeCurrency: { name: 'x', symbol: 'x', decimals: 18 }, rpcUrls: { default: { http: ['http://127.0.0.1:1'] } } },
+          writeContract: async () => {
+            sent = true;
+            return `0x${'11'.repeat(32)}`;
+          },
+        } as never,
+        account: { address: '0x1111111111111111111111111111111111111111' } as never,
+      },
+    });
+    await expect(client.isAnchored(1_000)).resolves.toBe(false);
+    const result = await client.anchorMilestone(milestone());
+    expect(result.status).toBe('success');
+    expect(sent).toBe(true);
+  });
+
+  it('rejects a non-mainnet chain descriptor before building clients', () => {
     expect(() => createMilestoneAnchor({
       contractAddress: '0x1111111111111111111111111111111111111111',
       privateKey: `0x${'11'.repeat(32)}`,
       chain: {
-        id: 137,
-        name: 'polygon',
+        id: 80_002,
+        name: 'polygon-amoy',
         nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
         rpcUrls: { default: { http: ['https://rpc-amoy.polygon.technology'] } },
       },

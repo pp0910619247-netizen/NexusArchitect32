@@ -2,8 +2,8 @@ import type { MilestoneHash } from './types.js';
 import type { MilestoneAnchorClient, AnchorResult } from './anchor.js';
 
 /**
- * Bridges quiz-chain milestones to the Amoy testnet without ever blocking
- * mining. Anchoring runs out-of-band: every sealed milestone block is
+ * Bridges quiz-chain milestones to Polygon mainnet (chainId 137) without ever
+ * blocking mining. Anchoring runs out-of-band: every sealed milestone block is
  * enqueued, a single background worker drains the queue with bounded
  * retries, and failures never stop the chain. Entries whose retries are
  * exhausted are deferred to the next drain (a new milestone or shutdown
@@ -83,7 +83,7 @@ export class MilestoneAnchorCoordinator {
         try {
           const already = await this.#anchor.isAnchored(milestone.blockHeight);
           if (already) {
-            this.#log(`[anchor] milestone #${milestone.blockHeight} already anchored on Amoy — skipping`);
+            this.#log(`[anchor] milestone #${milestone.blockHeight} already anchored on Polygon mainnet — skipping`);
             continue;
           }
         } catch (readError) {
@@ -108,7 +108,7 @@ export class MilestoneAnchorCoordinator {
     if (!this.#anchor) return null;
     for (let attempt = 1; attempt <= this.#maxAttempts; attempt += 1) {
       try {
-        this.#log(`[anchor] anchoring milestone #${milestone.blockHeight} to Amoy (attempt ${attempt}/${this.#maxAttempts})…`);
+        this.#log(`[anchor] anchoring milestone #${milestone.blockHeight} to Polygon mainnet (attempt ${attempt}/${this.#maxAttempts})…`);
         const result = await this.#anchor.anchorMilestone({
           blockHeight: milestone.blockHeight,
           milestoneHash: milestone.milestoneHash,

@@ -1,12 +1,13 @@
 import { createPublicClient, createWalletClient, http, parseAbi } from 'viem';
 import type { Account, Chain, PublicClient, WalletClient } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { polygonAmoy } from 'viem/chains';
+import { polygon } from 'viem/chains';
 
 /**
- * Amoy testnet anchor: sends each quiz-chain milestoneHash to the
- * MilestoneAnchor contract via viem. TESTNET ONLY — the chain is hard-wired
- * to Polygon Amoy (80002) per AGENTS.md; mainnet RPCs are rejected.
+ * Polygon PoS mainnet anchor: sends each quiz-chain milestoneHash to the
+ * MilestoneAnchor contract via viem. The destination is mainnet (chainId 137)
+ * per AGENTS.md §2/§6; Amoy/testnet RPC endpoints are rejected. `anvil
+ * --chain-id 137` is accepted as a local dry-run of the same chain id.
  *
  * The wallet key NEVER touches disk or logs; it is read from
  * ANCHOR_PRIVATE_KEY (or the option) and lives only in memory.
@@ -19,8 +20,11 @@ export const MILESTONE_ANCHOR_ABI = parseAbi([
   'event MilestoneAnchored(uint256 indexed blockHeight, bytes32 indexed milestoneHash, bytes32 spanFromBlockHash, bytes32 spanToBlockHash, uint256 spanBlocks, uint256 totalCumulativeWork, uint64 anchoredAt)',
 ]);
 
-/** Polygon Amoy testnet (chainId 80002) — the only permitted destination. */
-export const AMOY_CHAIN_ID = 80_002;
+/** Polygon PoS mainnet (chainId 137) — the only permitted destination. */
+export const MAINNET_CHAIN_ID = 137;
+
+/** Public mainnet gateway used when POLYGON_RPC_URL is unset. */
+export const DEFAULT_POLYGON_RPC_URL = 'https://polygon-rpc.com';
 
 export interface MilestoneAnchorInput {
   readonly blockHeight: number;
@@ -66,29 +70,35 @@ function assertHexBytes32(value: string, name: string): `0x${string}` {
 }
 
 /**
- * Reads the chain id from the RPC itself and refuses anything but Amoy. The
- * URL regex below is only a fast pre-filter: a proxy or custom RPC host could
- * bypass it, so every send/read asserts the network answers as 80002.
+ * Reads the chain id from the RPC itself and refuses anything but Polygon
+ * mainnet. The URL regex below is only a fast pre-filter: a proxy or custom
+ * RPC host could bypass it, so every send/read asserts the network answers as
+ * 137 (anvil --chain-id 137 passes, which is the intended dry-run path).
  */
-async function assertAmoyChain(publicClient: PublicClient): Promise<void> {
+async function assertMainnetChain(publicClient: PublicClient): Promise<void> {
   const remoteChainId = await publicClient.getChainId();
-  if (remoteChainId !== AMOY_CHAIN_ID) {
+  if (remoteChainId !== MAINNET_CHAIN_ID) {
     throw new Error(`ANCHOR_CHAIN_ID_MISMATCH:${remoteChainId}`);
   }
 }
 
-function createClients(options: MilestoneAnchorOptions): AnchorClients {
-  const rpcUrl = options.rpcUrl ?? 'https://rpc-amoy.polygon.technology';
-  if (/polygon-mainnet|mainnet\.polygon/i.test(rpcUrl)) {
-    throw new Error('ANCHOR_MAINNET_RPC_FORBIDDEN');
+function resolveRpcUrl(options: MilestoneAnchorOptions): string {
+  const rpcUrl = options.rpcUrl?.trim() || process.env.POLYGON_RPC_URL?.trim() || DEFAULT_POLYGON_RPC_URL;
+  if (/amoy/i.test(rpcUrl)) {
+    throw new Error('ANCHOR_TESTNET_RPC_FORBIDDEN');
   }
+  return rpcUrl;
+}
+
+function createClients(options: MilestoneAnchorOptions): AnchorClients {
+  const rpcUrl = resolveRpcUrl(options);
   const privateKey = options.privateKey ?? '';
   if (!/^0x[0-9a-fA-F]{64}$/.test(privateKey)) {
     throw new Error('ANCHOR_BAD_PRIVATE_KEY');
   }
   const account = privateKeyToAccount(privateKey as `0x${string}`);
-  const chain = options.chain ?? polygonAmoy;
-  if (chain.id !== AMOY_CHAIN_ID) {
+  const chain = options.chain ?? polygon;
+  if (chain.id !== MAINNET_CHAIN_ID) {
     throw new Error('ANCHOR_CHAIN_MISMATCH');
   }
   const publicClient = createPublicClient({ chain, transport: http(rpcUrl) });
@@ -97,13 +107,13 @@ function createClients(options: MilestoneAnchorOptions): AnchorClients {
 }
 
 export interface MilestoneAnchorOptions {
-  /** Amoy JSON-RPC endpoint (default: the public Amoy gateway). */
+  /** Polygon mainnet JSON-RPC endpoint (default: POLYGON_RPC_URL or the public gateway). */
   readonly rpcUrl?: string;
   /** Anchor wallet private key (0x…). Falls back to ANCHOR_PRIVATE_KEY. */
   readonly privateKey?: string;
   /** Deployed MilestoneAnchor address. Falls back to ANCHOR_CONTRACT_ADDRESS. */
   readonly contractAddress?: string;
-  /** Chain descriptor override (tests: a fake chain). */
+  /** Chain descriptor override (tests: a fake chain with id 137). */
   readonly chain?: Chain;
   /** Client override (tests). Built from rpcUrl/key when omitted. */
   readonly clients?: AnchorClients;
@@ -111,7 +121,7 @@ export interface MilestoneAnchorOptions {
   readonly confirmTimeoutMs?: number;
 }
 
-/** Builds the default Amoy anchor client from env/options. */
+/** Builds the default Polygon mainnet anchor client from env/options. */
 export function createMilestoneAnchor(options: MilestoneAnchorOptions = {}): MilestoneAnchorClient {
   const contractAddress = (options.contractAddress ?? process.env.ANCHOR_CONTRACT_ADDRESS ?? '').trim();
   if (!/^0x[0-9a-fA-F]{40}$/.test(contractAddress)) {
@@ -126,7 +136,7 @@ export function createMilestoneAnchor(options: MilestoneAnchorOptions = {}): Mil
     anchorAddress,
     walletAddress: clients.account.address,
     get chainId(): number {
-      return clients.walletClient.chain?.id ?? AMOY_CHAIN_ID;
+      return clients.walletClient.chain?.id ?? MAINNET_CHAIN_ID;
     },
     async anchorMilestone(input: MilestoneAnchorInput): Promise<AnchorResult> {
       const milestoneHash = assertHexBytes32(input.milestoneHash, 'milestoneHash');
@@ -138,7 +148,7 @@ export function createMilestoneAnchor(options: MilestoneAnchorOptions = {}): Mil
       if (!/^\d+$/.test(input.totalCumulativeWork)) {
         throw new Error('ANCHOR_BAD_CUMULATIVE_WORK');
       }
-      await assertAmoyChain(clients.publicClient);
+      await assertMainnetChain(clients.publicClient);
       const hash = await clients.walletClient.writeContract({
         address: anchorAddress,
         abi: MILESTONE_ANCHOR_ABI,
@@ -164,7 +174,7 @@ export function createMilestoneAnchor(options: MilestoneAnchorOptions = {}): Mil
       };
     },
     async isAnchored(blockHeight: number): Promise<boolean> {
-      await assertAmoyChain(clients.publicClient);
+      await assertMainnetChain(clients.publicClient);
       const anchored = (await clients.publicClient.readContract({
         address: anchorAddress,
         abi: MILESTONE_ANCHOR_ABI,

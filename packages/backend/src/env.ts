@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 /**
  * Minimal `.env` loader (no new dependencies).
  *
- * Node does not read `.env` by itself, so `PORT`, `NEXUS_*`, `AMOY_*` and the
+ * Node does not read `.env` by itself, so `PORT`, `NEXUS_*`, `POLYGON_*` and the
  * admin credentials were silently ignored when running `node dist/*.js`
  * directly (the server fell back to port 3000 and crashed into Next.js).
  * This parses `KEY=VALUE` lines (ignores blanks/`#` comments, strips matching

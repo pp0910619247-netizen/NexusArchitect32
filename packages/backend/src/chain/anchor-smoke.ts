@@ -1,11 +1,11 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { formatEther } from 'viem';
-import { createMilestoneAnchor, MILESTONE_ANCHOR_ABI } from './anchor.js';
+import { createPublicClient, http } from 'viem';
+import { polygon } from 'viem/chains';
+import { loadEnvFile } from '../env.js';
+import { createMilestoneAnchor, DEFAULT_POLYGON_RPC_URL, MAINNET_CHAIN_ID, MILESTONE_ANCHOR_ABI } from './anchor.js';
 
 /**
- * Smoke test for the Amoy milestone anchor (TESTNET ONLY).
+ * Smoke test for the Polygon mainnet milestone anchor (chainId 137).
  *
  * 1. Loads packages/backend/.env when present (never committed).
  * 2. Prints wallet address + POL balance — stops when gas money is missing.
@@ -13,22 +13,14 @@ import { createMilestoneAnchor, MILESTONE_ANCHOR_ABI } from './anchor.js';
  *    1,000 the contract accepts, but higher than this quiz chain can ever
  *    reach (the 100k bank tops out at height 100,000) so it can never
  *    collide with a real milestone — then reads it back.
+ * 4. Refuses to run against any RPC that is not chainId 137. For a local
+ *    dry-run, point POLYGON_RPC_URL at `anvil --chain-id 137`.
  *
- * Env: ANCHOR_CONTRACT_ADDRESS, ANCHOR_PRIVATE_KEY, optional POLYGON_AMOY_RPC_URL.
+ * Env: ANCHOR_CONTRACT_ADDRESS, ANCHOR_PRIVATE_KEY, optional POLYGON_RPC_URL.
  * Run: pnpm --filter @nexus/backend build && pnpm --filter @nexus/backend anchor:smoke
  */
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-
-// Minimal .env loader (KEY=VALUE lines) so no extra dependency is needed.
-try {
-  for (const line of readFileSync(path.join(HERE, '../../../.env'), 'utf8').split('\n')) {
-    const match = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(line);
-    if (match && process.env[match[1]!] === undefined) process.env[match[1]!] = match[2]!;
-  }
-} catch {
-  // no .env — env vars can come from the shell instead
-}
+loadEnvFile();
 
 const contractAddress = process.env.ANCHOR_CONTRACT_ADDRESS?.trim() ?? '';
 const privateKey = process.env.ANCHOR_PRIVATE_KEY?.trim() ?? '';
@@ -37,16 +29,20 @@ if (!/^0x[0-9a-fA-F]{40}$/.test(contractAddress) || !/^0x[0-9a-fA-F]{64}$/.test(
   process.exit(1);
 }
 
-const anchor = createMilestoneAnchor({ contractAddress, privateKey });
+const rpcUrl = process.env.POLYGON_RPC_URL?.trim() || DEFAULT_POLYGON_RPC_URL;
+const anchor = createMilestoneAnchor({ contractAddress, privateKey, rpcUrl });
 console.log(`[smoke] wallet: ${anchor.walletAddress} (chainId ${anchor.chainId})`);
 
-const { createPublicClient, http } = await import('viem');
-const { polygonAmoy } = await import('viem/chains');
-const publicClient = createPublicClient({ chain: polygonAmoy, transport: http(process.env.POLYGON_AMOY_RPC_URL?.trim() || undefined) });
+const publicClient = createPublicClient({ chain: polygon, transport: http(rpcUrl) });
+const remoteChainId = await publicClient.getChainId();
+if (remoteChainId !== MAINNET_CHAIN_ID) {
+  console.error(`[smoke] RPC ตอบ chainId ${remoteChainId} — ต้องเป็น ${MAINNET_CHAIN_ID} (Polygon mainnet) เท่านั้น`);
+  process.exit(1);
+}
 const balance = await publicClient.getBalance({ address: anchor.walletAddress as `0x${string}` });
 console.log(`[smoke] balance: ${formatEther(balance)} POL`);
 if (balance === 0n) {
-  console.error('กระเป๋าไม่มี gas — ไปรับ Amoy POL จาก faucet ก่อน (เช่น https://faucet.polygon.technology หรือ https://faucets.chainstack.com/amoy-faucet)');
+  console.error('กระเป๋าไม่มี gas — เติม POL บน Polygon mainnet ก่อน');
   process.exit(1);
 }
 
@@ -77,4 +73,4 @@ const record = await publicClient.readContract({
   args: [949_000n],
 });
 console.log(`[smoke] ยืนยันบนเชนแล้ว: isAnchored(949000) = ${record}`);
-console.log('[smoke] ✅ ผ่าน — milestone anchor พร้อมใช้กับโหนดจริง');
+console.log('[smoke] ✅ ผ่าน — milestone anchor พร้อมใช้กับโหนดจริงบน Polygon mainnet');

@@ -20,11 +20,19 @@ const currentHeight = async (): Promise<number> => {
 };
 const isRevealed = (height: number): boolean => process.env.NEXUS_REVEALED_THROUGH !== undefined && height <= Number(process.env.NEXUS_REVEALED_THROUGH);
 
+// Admin credentials are mandatory: never fall back to a shipped default on
+// mainnet (node.ts enforces the same rule).
+const adminUsername = process.env.ADMIN_USERNAME;
+const adminPassword = process.env.ADMIN_PASSWORD;
+if (!adminUsername || !adminPassword) {
+  throw new Error('ADMIN_USERNAME and ADMIN_PASSWORD must be set (see .env.example)');
+}
+
 // Create chain components
 const chain = new QuizChain({ baseDifficultyBits: 16 });
 const admin = new AdminConsole({
-  username: 'admin',
-  password: process.env.ADMIN_PASSWORD ?? 'changeme',
+  username: adminUsername,
+  password: adminPassword,
   dataDir: path.join(root, 'data'),
 });
 await admin.initialize();
@@ -36,18 +44,14 @@ const rateLimiterRegistry = createDefaultRateLimiterRegistry();
 // Build problem bank API (includes its own global rate limit)
 const problemApp = await buildProblemApi({ bank, currentHeight, isRevealed });
 
-// Apply rate limiting hooks to the main app BEFORE registering chain routes
-// The hooks will check the path and apply appropriate rate limiting
-problemApp.addHook('onRequest', rateLimiterRegistry.createHook('/api/answer'));
-problemApp.addHook('onRequest', rateLimiterRegistry.createHook('/api/blocks'));
-problemApp.addHook('onRequest', rateLimiterRegistry.createHook('/api/blocks/:height'));
-problemApp.addHook('onRequest', rateLimiterRegistry.createHook('/api/status'));
-
-// Register chain API routes as a plugin
+// Register chain API routes as a plugin. The plugin installs the token-bucket
+// hooks BEFORE registering routes, so /api/answer and /api/admin/login are
+// limited while unrelated routes never drain those buckets.
 await problemApp.register(buildChainApiPlugin, {
   chain,
   admin,
   questionFactory,
+  rateLimiterRegistry,
   sealAndAdvance: async () => {
     if (chain.openQuestion === null) throw new Error('NO_OPEN_BLOCK');
     const sealed = chain.sealCurrentBlock();

@@ -11,6 +11,7 @@ import { PeerSyncEngine } from './peer-sync.js';
 import { validateCandidateBlocks } from './peer-sync.js';
 import { BLOCK_INTERVAL_MS_DEFAULT, BLOCK_JITTER_MS_DEFAULT } from './constants.js';
 import { QuestionFactory } from './question-factory.js';
+import { createDefaultRateLimiterRegistry } from './rate-limiter.js';
 import { QuizScheduler } from './scheduler.js';
 import { buildChainApi } from './server.js';
 import { ChainStore } from './store.js';
@@ -28,9 +29,9 @@ export interface ChainNodeOptions {
   /** Base PoW difficulty bits (default from POW_BITS, else 12). */
   readonly powBits?: number;
   /**
-   * Milestone anchor client (Polygon Amoy testnet). Default: built from
-   * ANCHOR_CONTRACT_ADDRESS + ANCHOR_PRIVATE_KEY when both are set; anchoring
-   * stays disabled when they are absent. Pass `null` to force-disable.
+   * Milestone anchor client (Polygon mainnet, chainId 137). Default: built
+   * from ANCHOR_CONTRACT_ADDRESS + ANCHOR_PRIVATE_KEY when both are set;
+   * anchoring stays disabled when they are absent. Pass `null` to force-disable.
    */
   readonly anchorClient?: MilestoneAnchorClient | null;
   /** Absolute peer node URLs to sync from (default: PEER_URLS, CSV). */
@@ -101,7 +102,7 @@ export async function startChainNode(options: ChainNodeOptions = {}): Promise<Ch
   }
   await store.open();
 
-  // Polygon Amoy testnet anchor: configured via env (contract + key + optional RPC). Missing
+  // Polygon mainnet anchor: configured via env (contract + key + optional RPC). Missing
   // env simply disables anchoring; a malformed env fails the boot loudly so
   // a half-typed key can never silently drop milestones.
   let anchorClient: MilestoneAnchorClient | null;
@@ -114,12 +115,12 @@ export async function startChainNode(options: ChainNodeOptions = {}): Promise<Ch
       anchorClient = createMilestoneAnchor({
         contractAddress: envAddress,
         privateKey: envKey,
-        rpcUrl: process.env.POLYGON_AMOY_RPC_URL?.trim() || undefined,
+        rpcUrl: process.env.POLYGON_RPC_URL?.trim() || undefined,
       });
-      console.log(`[anchor] enabled — MilestoneAnchor ${envAddress} on Polygon Amoy testnet (wallet ${anchorClient.walletAddress})`);
+      console.log(`[anchor] enabled — MilestoneAnchor ${envAddress} on Polygon mainnet (chainId 137, wallet ${anchorClient.walletAddress})`);
     } else {
       anchorClient = null;
-      console.log('[anchor] disabled — set ANCHOR_CONTRACT_ADDRESS + ANCHOR_PRIVATE_KEY to anchor milestones on Polygon Amoy testnet');
+      console.log('[anchor] disabled — set ANCHOR_CONTRACT_ADDRESS + ANCHOR_PRIVATE_KEY to anchor milestones on Polygon mainnet');
     }
   }
   const anchorCoordinator = new MilestoneAnchorCoordinator(anchorClient);
@@ -197,6 +198,7 @@ export async function startChainNode(options: ChainNodeOptions = {}): Promise<Ch
     chain,
     admin,
     questionFactory,
+    rateLimiterRegistry: createDefaultRateLimiterRegistry(),
     totalCumulativeWork: () => chain.totalCumulativeWork,
     sealAndAdvance: async () => {
       if (chain.openQuestion === null) throw new Error('NO_OPEN_BLOCK');

@@ -1,4 +1,4 @@
-import type { FastifyRequest, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 /** Configuration for a single rate limit bucket. */
 export interface RateLimitConfig {
@@ -6,10 +6,20 @@ export interface RateLimitConfig {
   readonly capacity: number;
   /** Number of tokens added per second (refill rate). */
   readonly refillPerSecond: number;
-  /** Pattern for generating the rate limit key. Supports {ip} and {miner} placeholders. */
+  /** Pattern for generating the rate limit key. Supports {ip}, {miner} and {height} placeholders. */
   readonly keyPattern: string;
-  /** Optional custom key generator function. */
+  /** Optional custom key generator; wins over keyPattern when present. */
   readonly keyGenerator?: (request: FastifyRequest) => string;
+}
+
+/** Outcome of one `tryConsume` call. */
+export interface RateLimitResult {
+  readonly allowed: boolean;
+  readonly remaining: number;
+  /** Unix seconds at which the bucket is back to full capacity. */
+  readonly resetTimeSec: number;
+  /** Seconds until the next token (only when rejected). */
+  readonly retryAfterSec?: number;
 }
 
 /** Internal state of a token bucket. */
@@ -20,115 +30,134 @@ interface BucketState {
 
 /** Token Bucket rate limiter with per-key isolation. */
 export class TokenBucketRateLimiter {
-  private readonly buckets = new Map<string, BucketState>();
+  readonly #buckets = new Map<string, BucketState>();
   readonly config: RateLimitConfig;
 
   constructor(config: RateLimitConfig) {
+    if (!Number.isFinite(config.capacity) || config.capacity <= 0) {
+      throw new Error('RATE_LIMIT_BAD_CAPACITY');
+    }
+    if (!Number.isFinite(config.refillPerSecond) || config.refillPerSecond <= 0) {
+      throw new Error('RATE_LIMIT_BAD_REFILL');
+    }
     this.config = config;
   }
 
-  /**
-   * Attempts to consume one token from the bucket for the given key.
-   * Returns { allowed, remaining, resetTimeSec, retryAfterSec? }.
-   */
-  tryConsume(key: string): { allowed: boolean; remaining: number; resetTimeSec: number; retryAfterSec?: number } {
-    const now = Date.now();
-    const bucket = this.getOrCreateBucket(key, now);
-    this.refillBucket(bucket, now);
+  /** Consumes one token from the bucket for the given key, refilling by elapsed time first. */
+  tryConsume(key: string, now = Date.now()): RateLimitResult {
+    const bucket = this.#getOrCreateBucket(key, now);
+    this.#refillBucket(bucket, now);
 
     if (bucket.tokens >= 1) {
       bucket.tokens -= 1;
-      const remaining = Math.floor(bucket.tokens);
-      const resetTimeSec = Math.ceil((now + (this.config.capacity - bucket.tokens) / this.config.refillPerSecond * 1000) / 1000);
-      return { allowed: true, remaining, resetTimeSec };
+      return {
+        allowed: true,
+        remaining: Math.floor(bucket.tokens),
+        resetTimeSec: this.#resetsAtSec(bucket.tokens, now),
+      };
     }
 
-    // Calculate retry-after: time until next token is available
-    const tokensNeeded = 1 - bucket.tokens;
-    const msUntilToken = (tokensNeeded / this.config.refillPerSecond) * 1000;
-    const retryAfterSec = Math.ceil(msUntilToken / 1000);
-    const resetTimeSec = Math.ceil((now + msUntilToken) / 1000);
-    return { allowed: false, remaining: 0, resetTimeSec, retryAfterSec };
+    // Time until the next whole token becomes available.
+    const msUntilToken = ((1 - bucket.tokens) / this.config.refillPerSecond) * 1000;
+    return {
+      allowed: false,
+      remaining: 0,
+      resetTimeSec: this.#resetsAtSec(bucket.tokens, now),
+      retryAfterSec: Math.max(1, Math.ceil(msUntilToken / 1000)),
+    };
   }
 
   /** Gets or creates a bucket for the given key. */
-  private getOrCreateBucket(key: string, now: number): BucketState {
-    let bucket = this.buckets.get(key);
+  #getOrCreateBucket(key: string, now: number): BucketState {
+    let bucket = this.#buckets.get(key);
     if (!bucket) {
       bucket = { tokens: this.config.capacity, lastRefill: now };
-      this.buckets.set(key, bucket);
+      this.#buckets.set(key, bucket);
     }
     return bucket;
   }
 
-  /** Refills the bucket based on elapsed time. */
-  private refillBucket(bucket: BucketState, now: number): void {
-    const elapsedSec = (now - bucket.lastRefill) / 1000;
+  /** Refills the bucket based on elapsed time (capped at capacity). */
+  #refillBucket(bucket: BucketState, now: number): void {
+    const elapsedSec = Math.max(0, now - bucket.lastRefill) / 1000;
     const tokensToAdd = elapsedSec * this.config.refillPerSecond;
     bucket.tokens = Math.min(this.config.capacity, bucket.tokens + tokensToAdd);
     bucket.lastRefill = now;
   }
+
+  /** Unix seconds when the bucket returns to full capacity. */
+  #resetsAtSec(tokens: number, now: number): number {
+    return Math.ceil(now / 1000 + (this.config.capacity - tokens) / this.config.refillPerSecond);
+  }
 }
 
-/** Registry to manage multiple rate limiters for different endpoints. */
-export class RateLimiterRegistry {
-  private readonly limiters = new Map<string, TokenBucketRateLimiter>();
+/** Fastify request hook produced by {@link RateLimiterRegistry.createHook}. */
+export type RateLimitHook = (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
 
-  /** Registers a rate limiter for a route pattern. */
+/** Registry to manage multiple rate limiters for different routes. */
+export class RateLimiterRegistry {
+  readonly #limiters = new Map<string, TokenBucketRateLimiter>();
+
+  /** Registers a rate limiter for a route pattern (e.g. `/api/answer`). */
   register(pattern: string, config: RateLimitConfig): TokenBucketRateLimiter {
     const limiter = new TokenBucketRateLimiter(config);
-    this.limiters.set(pattern, limiter);
+    this.#limiters.set(pattern, limiter);
     return limiter;
   }
 
   /** Gets the rate limiter for a route pattern. */
   get(pattern: string): TokenBucketRateLimiter | undefined {
-    return this.limiters.get(pattern);
+    return this.#limiters.get(pattern);
+  }
+
+  /** All registered route patterns. */
+  get patterns(): readonly string[] {
+    return [...this.#limiters.keys()];
   }
 
   /**
-   * Creates a Fastify onRequest hook that applies rate limiting for the given pattern.
-   * The hook checks if the request path matches the pattern and applies limiting if so.
+   * Creates an onRequest hook for one route pattern. `onRequest` runs for
+   * every route, so the hook first checks the *matched route pattern*
+   * (`request.routeOptions.url`); only that route consumes this bucket — a
+   * request to `/api/status` must never drain the `/api/answer` bucket.
    */
-  createHook(pattern: string): (request: FastifyRequest, reply: FastifyReply, done: (err?: Error) => void) => Promise<void> | void {
-    const limiter = this.limiters.get(pattern);
-    if (!limiter) {
-      // Return a no-op hook if limiter not registered
-      return async (request: FastifyRequest, reply: FastifyReply, done: (err?: Error) => void) => {
-        // Check if this is a chain route that should be rate-limited but isn't configured
-        if (typeof request.url === 'string' && request.url.startsWith('/api/')) {
-          // Set default headers even when not rate-limited
-          reply.header('X-RateLimit-Limit', '100');
-          reply.header('X-RateLimit-Remaining', '99');
-          reply.header('X-RateLimit-Reset', String(Math.floor(Date.now() / 1000) + 60));
-        }
-        done();
-      };
-    }
+  createHook(pattern: string): RateLimitHook {
+    const limiter = this.#limiters.get(pattern);
+    return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+      if (!limiter || request.routeOptions?.url !== pattern) return;
 
-    return async (request: FastifyRequest, reply: FastifyReply, done: (err?: Error) => void) => {
-      const key = this.generateKey(request, limiter);
+      const key = limiter.config.keyGenerator?.(request) ?? this.#generateKey(request, limiter);
       const result = limiter.tryConsume(key);
 
-      // Set rate limit headers
       reply.header('X-RateLimit-Limit', String(limiter.config.capacity));
       reply.header('X-RateLimit-Remaining', String(result.remaining));
       reply.header('X-RateLimit-Reset', String(result.resetTimeSec));
 
       if (!result.allowed) {
         reply.header('Retry-After', String(result.retryAfterSec ?? 1));
-        return reply.code(429).send({
+        reply.code(429).send({
           error: 'RATE_LIMIT_EXCEEDED',
           messageTh: 'เกินอัตราการร้องขอที่อนุญาต — โปรดลองใหม่ภายหลัง',
           retryAfterSec: result.retryAfterSec,
         });
       }
-      done();
     };
   }
 
+  /**
+   * Registers one onRequest hook per configured pattern on this instance.
+   * Call BEFORE routes are registered: Fastify freezes a route's hook chain
+   * at registration time.
+   */
+  applyTo(app: FastifyInstance): this {
+    for (const pattern of this.#limiters.keys()) {
+      app.addHook('onRequest', this.createHook(pattern));
+    }
+    return this;
+  }
+
   /** Generates a rate limit key from the request using the limiter's key pattern. */
-  private generateKey(request: FastifyRequest, limiter: TokenBucketRateLimiter): string {
+  #generateKey(request: FastifyRequest, limiter: TokenBucketRateLimiter): string {
     const pattern = limiter.config.keyPattern;
     const ip = request.ip ?? 'unknown';
     const miner = (request.headers['x-miner-id'] as string) ?? '';
@@ -148,11 +177,17 @@ export class RateLimiterRegistry {
   }
 }
 
-/** Default rate limiter configurations for the critical endpoints. */
+/**
+ * Default rate limiter configurations for the critical endpoints.
+ *
+ * Buckets are per key (miner+IP where a miner id is available), so one noisy
+ * miner cannot lock out the rest. Admin login is deliberately slow and small:
+ * 5 attempts burst, then one every 5 minutes per IP (brute-force gate).
+ */
 export const DEFAULT_RATE_LIMITS: Readonly<Record<string, RateLimitConfig>> = {
   '/api/answer': {
     capacity: 10,
-    refillPerSecond: 1 / 60, // 1 per minute per miner
+    refillPerSecond: 1 / 60, // 1 per minute per miner+IP
     keyPattern: 'answer:{miner}:{ip}',
   },
   '/api/blocks': {
@@ -169,6 +204,11 @@ export const DEFAULT_RATE_LIMITS: Readonly<Record<string, RateLimitConfig>> = {
     capacity: 30,
     refillPerSecond: 5, // 5 per second per IP
     keyPattern: 'status:{ip}',
+  },
+  '/api/admin/login': {
+    capacity: 5,
+    refillPerSecond: 1 / 300, // 5 tries burst, then 1 per 5 minutes per IP
+    keyPattern: 'admin-login:{ip}',
   },
 };
 
