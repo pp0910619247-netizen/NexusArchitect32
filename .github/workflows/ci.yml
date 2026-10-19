@@ -22,6 +22,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      # Mainnet-only guard: shippable code must not reintroduce the retired Amoy
+      # testnet (chain 80002) now that the launch target is Polygon mainnet (137).
+      - name: mainnet-only guard (no Amoy/80002 reintroduction)
+        run: |
+          if git grep -n -E "80002|80_002|POLYGON_AMOY|polygon-amoy|rpc-amoy|amoy-contracts" -- \
+               apps packages \
+               ':!packages/contracts/lib/**' ':!docs' ':!*.md' ':!*.test.ts' ':!*.example' ':!packages/contracts/deployments/**'; then
+            echo "::error::Amoy/testnet references found in shippable code (mainnet is chain 137)"
+            exit 1
+          fi
+          echo "mainnet-only guard: clean"
       # Build first: the question-bank generator runs from dist (below).
       - run: pnpm build
       # Generate the deterministic bank the acceptance suites validate. It is
