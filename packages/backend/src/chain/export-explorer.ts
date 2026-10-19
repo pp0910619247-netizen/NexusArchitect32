@@ -25,7 +25,7 @@ import { getDiscipline } from './disciplines.js';
 import { enOptionsForPublicQuestion } from './quiz-bank.js';
 import type { QuizBlock } from './types.js';
 import { pickWinner } from './winner.js';
-import type { QuizExplorerBlock } from '@nexus/indexer';
+import { signSnapshot, type QuizExplorerBlock } from '@nexus/indexer';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_CHAIN_DIR = path.resolve(HERE, '../../../.chain-data');
@@ -207,7 +207,18 @@ export async function exportExplorerSnapshot(options: ExportOptions = {}): Promi
     status: summarizeChain(parsedBlocks),
     recentAnswers: latestAnswers(parsedBlocks, RECENT_ANSWER_LIMIT),
   };
-  await writeFile(outFile, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+  // Sign when the operator configured an Ed25519 key (packages/backend/.env).
+  // The signature covers the canonical form of the snapshot fields in
+  // @nexus/indexer (latestBlockHeight/impactTreasuryWei/blocks/proposals/
+  // quizBlocks) — `exportedAt`, `status` and `recentAnswers` are derived
+  // conveniences the explorer recomputes from the signed quizBlocks, so they
+  // stay unsigned on purpose. A configured-but-invalid key throws (fail loud).
+  const signing = (process.env.SNAPSHOT_SIGNING_KEY ?? '').trim();
+  const out = signing !== '' ? await signSnapshot(snapshot) : snapshot;
+  await writeFile(outFile, `${JSON.stringify(out, null, 2)}\n`, 'utf8');
+  if (signing !== '') {
+    console.log('[chain:export] snapshot signed (ed25519)');
+  }
   return { blocks: blocks.length, outFile };
 }
 

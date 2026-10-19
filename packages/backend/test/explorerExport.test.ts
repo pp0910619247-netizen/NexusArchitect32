@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import type { FileEventSnapshot } from '@nexus/indexer';
+import { verifySnapshot } from '@nexus/indexer';
 import { exportExplorerSnapshot, latestAnswers, summarizeChain } from '../src/chain/export-explorer.js';
 import { buildQuestion } from '../src/chain/quiz-bank.js';
 import type { ChainAnswer, QuizBlock } from '../src/chain/types.js';
+
+/** Deterministic ed25519 seed for the signing tests — NOT a production key. */
+const TEST_SIGNING_KEY = '11'.repeat(32);
 
 /** Minimal sealed block fixture — only the fields the exporter reads. */
 function block(overrides: {
@@ -202,5 +207,74 @@ describe('explorer snapshot export', () => {
     expect(written.quizBlocks[0]!.revealedAnswerTextEn).toBe(q.optionsEn[2]);
     expect(written.quizBlocks[1]!.optionsEn).toBeNull();
     expect(written.quizBlocks[1]!.revealedAnswerTextEn).toBeNull();
+  });
+
+  it('signs the snapshot when SNAPSHOT_SIGNING_KEY is set (verifies; tampering rejected)', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'nexus-export-signed-'));
+    const chain = [block({ height: 1, timestamp: 1_000, attempts: 2, answers: [{ correct: true }] })];
+    await writeFile(path.join(dir, 'blocks.jsonl'), `${chain.map((entry) => JSON.stringify(entry)).join('\n')}\n`, 'utf8');
+
+    const previousKey = process.env.SNAPSHOT_SIGNING_KEY;
+    process.env.SNAPSHOT_SIGNING_KEY = TEST_SIGNING_KEY;
+    try {
+      await exportExplorerSnapshot({ chainDataDir: dir, outFile: path.join(dir, 'out.json') });
+    } finally {
+      if (previousKey === undefined) delete process.env.SNAPSHOT_SIGNING_KEY;
+      else process.env.SNAPSHOT_SIGNING_KEY = previousKey;
+    }
+
+    const written = JSON.parse(await readFile(path.join(dir, 'out.json'), 'utf8')) as {
+      signature?: string;
+      signedAt?: number;
+      publicKey?: string;
+      latestBlockHeight: number;
+    };
+    expect(written.signature).toMatch(/^[0-9a-f]{128}$/);
+    expect(written.publicKey).toMatch(/^[0-9a-f]{64}$/);
+    expect(typeof written.signedAt).toBe('number');
+
+    const previousVerify = process.env.NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY;
+    process.env.NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY = written.publicKey!;
+    try {
+      await expect(verifySnapshot(written as unknown as FileEventSnapshot)).resolves.toBeTruthy();
+      await expect(
+        verifySnapshot({ ...written, latestBlockHeight: 999 } as unknown as FileEventSnapshot),
+      ).rejects.toThrow(/verification failed/);
+    } finally {
+      if (previousVerify === undefined) delete process.env.NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY;
+      else process.env.NEXT_PUBLIC_SNAPSHOT_VERIFY_KEY = previousVerify;
+    }
+  });
+
+  it('exports unsigned when no signing key is configured, and fails loud on an invalid key', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'nexus-export-unsigned-'));
+    const chain = [block({ height: 1, timestamp: 1_000, attempts: 1 })];
+    await writeFile(path.join(dir, 'blocks.jsonl'), `${chain.map((entry) => JSON.stringify(entry)).join('\n')}\n`, 'utf8');
+
+    const previousKey = process.env.SNAPSHOT_SIGNING_KEY;
+    delete process.env.SNAPSHOT_SIGNING_KEY;
+    try {
+      await exportExplorerSnapshot({ chainDataDir: dir, outFile: path.join(dir, 'out.json') });
+    } finally {
+      if (previousKey !== undefined) process.env.SNAPSHOT_SIGNING_KEY = previousKey;
+    }
+    const written = JSON.parse(await readFile(path.join(dir, 'out.json'), 'utf8')) as {
+      signature?: string;
+      signedAt?: number;
+      publicKey?: string;
+    };
+    expect(written.signature).toBeUndefined();
+    expect(written.signedAt).toBeUndefined();
+    expect(written.publicKey).toBeUndefined();
+
+    process.env.SNAPSHOT_SIGNING_KEY = 'not-a-valid-hex-key';
+    try {
+      await expect(
+        exportExplorerSnapshot({ chainDataDir: dir, outFile: path.join(dir, 'out-invalid.json') }),
+      ).rejects.toThrow(/SNAPSHOT_SIGNING_KEY/);
+    } finally {
+      if (previousKey === undefined) delete process.env.SNAPSHOT_SIGNING_KEY;
+      else process.env.SNAPSHOT_SIGNING_KEY = previousKey;
+    }
   });
 });
