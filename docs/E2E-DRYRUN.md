@@ -1,6 +1,8 @@
 # E2E DRY-RUN REPORT — mainnet rehearsal on anvil chain 137
 
 > Status: **PASS — 61/61 checks, exit 0** (last run 2026-10-19 14:15 local, stamp `20261019-141554`).
+> Confirmed again on the final pre-gate tree (after the late ops hardening): stamp
+> `20261019-143534`, 61/61, exit 0 — same harness, same result.
 > Command: `powershell -NoProfile -ExecutionPolicy Bypass -File .\e2e-mainnet-dryrun.ps1`
 > Logs + snapshots: `%TEMP%\nexus-e2e-<stamp>\` (kept for evidence; SUMMARY.txt inside).
 
