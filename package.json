@@ -2,7 +2,7 @@
   "name": "nexus-architect",
   "version": "0.1.0",
   "private": true,
-  "description": "Nexus Architect (NEX) — Knowledge-Mining Blockchain + Personal AI Agent + Impact Treasury (TESTNET ONLY)",
+  "description": "Nexus Architect (NEX) — Knowledge-Mining Blockchain + Personal AI Agent + Impact Treasury (Polygon mainnet)",
   "scripts": {
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",

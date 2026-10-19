@@ -68,3 +68,11 @@ Unit test ครอบคลุม happy path + edge case อย่างน้�
 เนื้อหากฎหมาย, KYC, เอกสารเสนอขายเหรียญ, คำแนะนำการลงทุน
 Security audit (ผู้เชี่ยวชาญ/มนุษย์เท่านั้น) — การ deploy จริงขึ้น mainnet ต้องมีผล audit ผ่าน + อนุมัติจากเจ้าของโปรเจกต์เป็นรายครั้ง (agent เตรียมทุกอย่างได้ แต่ห้าม broadcast ธุรกรรม mainnet เองโดยไม่ได้รับอนุมัติ)
 การเชื่อมต่อ Mobile Banking API หรือ Digital ID ของรัฐ
+
+## 10. Local machine constraints (Windows dev box)
+
+- ห้ามรัน `pnpm install` ใน repo นี้ — native packages ถูกย้ายไป short paths ที่ `D:\nm` พร้อม junction; install จะ flatten แล้ว APK build พัง (ดู `docs/PROGRESS.md` 2026-10-17/18)
+- Foundry ไม่อยู่ใน PATH — ใช้ `C:\Users\tanay\.foundry\bin\forge.exe` / `anvil.exe` / `cast.exe`
+- เครื่องไม่มี page file — native/APK build ต้องใช้ recipe serial (kill daemons + `--max-workers=1`); งาน JS ปกติไม่กระทบ
+- Dry-run chain = `anvil --chain-id 137` ให้ตรง mainnet (deploy scripts require 137)
+- Secrets: `.env` จริงแก้โดยเจ้าของ/หัวหน้าเท่านั้น — agent ห้ามอ่านค่าหรือพิมพ์ key ลงรายงาน
